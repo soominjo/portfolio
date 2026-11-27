@@ -34,7 +34,7 @@ vi.mock('./backdrops/ProjectBackdrop', () => ({
   },
 }))
 
-const CMS: Project = { ...ENGINEERING_PROJECT, id: 'cms', title: 'Commission Monitoring System', showPhone: false, order: 2 }
+const CMS: Project = { ...ENGINEERING_PROJECT, id: 'cms', title: 'Commission Monitoring System', devices: 'laptop+tablet', order: 2 }
 const TMS: Project = { ...QA_PROJECT, id: 'tms', title: 'Talent Management System', order: 3 }
 const MYTHICA: Project = { ...QA_PROJECT, id: 'mythica', title: 'Mythica', order: 4 }
 // Deliberately shuffled: the showcase orders them itself.
@@ -162,7 +162,7 @@ describe('ProjectShowcase', () => {
     render(<ProjectShowcase projects={PROJECTS} />)
     await screen.findByTestId('device-stage')
     expect(stage.props?.slides.map((slide) => slide.id)).toEqual(['flinki', 'cms', 'tms', 'mythica', 'reviva'])
-    expect(stage.props?.slides.find((slide) => slide.id === 'cms')?.showPhone).toBe(false)
+    expect(stage.props?.slides.find((slide) => slide.id === 'cms')?.devices).toBe('laptop+tablet')
     expect(stage.props?.activeIndex).toBe(0)
   })
 

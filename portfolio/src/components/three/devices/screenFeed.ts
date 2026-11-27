@@ -1,4 +1,5 @@
 import { SRGBColorSpace, TextureLoader, type Texture, type WebGLRenderer } from 'three'
+import { pairHas } from './devicePairs'
 import type { DeviceRig } from './deviceRig'
 import type { DeviceSlide } from './deviceTypes'
 import { clamp01, easeInOutCubic } from './motionMath'
@@ -99,10 +100,10 @@ export function createScreenFeed(renderer: WebGLRenderer, rig: DeviceRig, option
     show(slide, immediate) {
       token += 1
       load(laptop, slide.desktopUrl, slide.desktopFocusX, slide.label, immediate)
-      if (slide.showPhone) load(phone, slide.mobileUrl, PHONE_FOCUS_X, slide.label, immediate)
+      if (pairHas(slide.devices, 'phone')) load(phone, slide.mobileUrl, PHONE_FOCUS_X, slide.label, immediate)
     },
     prefetch(slides) {
-      const urls = slides.flatMap((slide) => [slide.desktopUrl, slide.showPhone ? slide.mobileUrl : null])
+      const urls = slides.flatMap((slide) => [slide.desktopUrl, pairHas(slide.devices, 'phone') ? slide.mobileUrl : null])
       cache.prefetch(urls.filter((url): url is string => url !== null))
     },
     update(nowMs) {

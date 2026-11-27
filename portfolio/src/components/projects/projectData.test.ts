@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { featuredProjects } from '../../../../shared/data/projects'
-import type { Project, ProjectType } from '../../../../shared/types/project'
+import type { DevicePair, Project, ProjectType } from '../../../../shared/types/project'
+import { pairHas } from '../three/devices/devicePairs'
 import { groupShowcase, orderForShowcase } from './showcaseOrder'
 
 // The order the user asked for on 2026-11-10.
@@ -47,6 +48,23 @@ const PROJECT_TYPES: Readonly<Record<string, ProjectType>> = {
   reviva: 'external',
 }
 
+// The pairs in the redesign plan the user approved on 2026-11-27. Commission,
+// Leads and TMS have no live site, so their tablets show a crop of the desktop
+// screenshot; the user decided that crop is final.
+const DEVICE_PAIRS: Readonly<Record<string, DevicePair>> = {
+  flinki: 'laptop+phone',
+  'commission-monitoring-system': 'laptop+tablet',
+  'unwnd-cafe': 'tablet+phone',
+  'leads-management-system': 'laptop+tablet',
+  'maneho-ai': 'pc+phone',
+  'flux-fitness-tracker': 'tablet+phone',
+  cadpractice: 'laptop+phone',
+  switchboard: 'pc+phone',
+  tms: 'laptop+tablet',
+  mythica: 'tablet+phone',
+  reviva: 'pc+phone',
+}
+
 type FixtureFields = Partial<Project> & Pick<Project, 'id' | 'category' | 'order'>
 
 function fixture(fields: FixtureFields): Project {
@@ -57,7 +75,7 @@ function fixture(fields: FixtureFields): Project {
     techStack: [],
     role: 'Developer',
     type: 'personal',
-    showPhone: true,
+    devices: 'laptop+phone',
     deviceFinish: 'silver',
     isFeatured: true,
     ...fields,
@@ -124,9 +142,14 @@ describe('project data', () => {
     }
   })
 
-  it('shows a phone for every project except CMS and Leads', () => {
-    const withoutPhone = featuredProjects.filter((p) => !p.showPhone).map((p) => p.id)
-    expect(withoutPhone.sort()).toEqual(['commission-monitoring-system', 'leads-management-system'])
+  it('gives each project the device pair from the plan', () => {
+    expect(Object.fromEntries(featuredProjects.map((p) => [p.id, p.devices]))).toEqual(DEVICE_PAIRS)
+  })
+
+  it('never puts the same device pair on neighbouring projects', () => {
+    ordered.slice(1).forEach((project, i) => {
+      expect(project.devices, project.id).not.toBe(ordered[i].devices)
+    })
   })
 
   it('never puts the same finish on neighbouring projects', () => {
@@ -143,8 +166,13 @@ describe('project data', () => {
     }
   })
 
-  it('gives mobile screenshots only to projects that show a phone', () => {
-    const misplaced = featuredProjects.filter((p) => p.mobileImageUrl && !p.showPhone).map((p) => p.id)
+  it('gives phone screenshots only to projects with a phone', () => {
+    const misplaced = featuredProjects.filter((p) => p.mobileImageUrl && !pairHas(p.devices, 'phone')).map((p) => p.id)
+    expect(misplaced).toEqual([])
+  })
+
+  it('gives tablet screenshots only to projects with a tablet', () => {
+    const misplaced = featuredProjects.filter((p) => p.tabletImageUrl && !pairHas(p.devices, 'tablet')).map((p) => p.id)
     expect(misplaced).toEqual([])
   })
 
@@ -164,7 +192,9 @@ describe('project data', () => {
   })
 
   it('points every screenshot at a file in public/', () => {
-    const urls = featuredProjects.flatMap((p) => [p.imageUrl, p.mobileImageUrl]).filter((url) => url !== undefined)
+    const urls = featuredProjects
+      .flatMap((p) => [p.imageUrl, p.tabletImageUrl, p.mobileImageUrl])
+      .filter((url) => url !== undefined)
     expect(urls.length).toBeGreaterThan(featuredProjects.length)
     for (const url of urls) {
       expect(publicFileExists(url), url).toBe(true)

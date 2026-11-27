@@ -61,18 +61,22 @@ const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
 const ALPHA: DeviceSlide = {
   id: 'alpha',
   label: 'Alpha',
+  devices: 'laptop+phone',
   desktopUrl: '/alpha.webp',
+  tabletUrl: null,
   mobileUrl: '/alpha-mobile.webp',
-  showPhone: true,
+  stillUrl: null,
   finish: 'silver',
   desktopFocusX: 0.5,
 }
 const BETA: DeviceSlide = {
   id: 'beta',
   label: 'Beta',
+  devices: 'laptop+tablet',
   desktopUrl: '/beta.webp',
+  tabletUrl: null,
   mobileUrl: null,
-  showPhone: false,
+  stillUrl: null,
   finish: 'black',
   desktopFocusX: 0.5,
 }
@@ -161,7 +165,7 @@ describe('createDeviceScene', () => {
   it('ignores a texture that resolves after a newer slide', async () => {
     const { scene, loads } = setup()
     scene.setSlide(ALPHA, { immediate: true })
-    scene.setSlide({ ...BETA, showPhone: true }, { immediate: true })
+    scene.setSlide({ ...BETA, devices: 'laptop+phone' }, { immediate: true })
     const beta = screenshot()
     loads.get('/beta.webp')?.resolve(beta)
     await flush()
@@ -191,7 +195,7 @@ describe('createDeviceScene', () => {
     scene.setSlide(ALPHA, { immediate: true })
     loads.get('/alpha.webp')?.resolve(screenshot())
     await flush()
-    scene.setSlide({ ...BETA, showPhone: true }, { immediate: false })
+    scene.setSlide({ ...BETA, devices: 'laptop+phone' }, { immediate: false })
     const beta = screenshot()
     loads.get('/beta.webp')?.resolve(beta)
     await flush()

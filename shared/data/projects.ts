@@ -1,7 +1,9 @@
 import type { Project } from '../types/project'
 
 // Listed in showcase order: engineering first, then QA. `order` sorts within
-// each category. Finishes alternate so neighbouring projects never match.
+// each category. Neighbouring projects never share a device pair or a finish.
+// Commission, Leads and TMS have no live site to capture a tablet screenshot
+// from, so their tablets show a crop of the desktop shot (the user's call).
 export const featuredProjects: Project[] = [
   // ── Engineering ────────────────────────────────────────────────────────────
   {
@@ -17,7 +19,7 @@ export const featuredProjects: Project[] = [
     techStack: ['Flutter', 'Dart', 'React', 'Node.js', 'TypeScript', 'Cloud SQL', 'Genkit', 'TryTerra', 'Mapbox'],
     imageUrl: '/projects/flinki.webp',
     mobileImageUrl: '/projects/flinki-mobile.webp',
-    showPhone: true,
+    devices: 'laptop+phone',
     deviceFinish: 'silver',
     order: 1,
     isFeatured: true,
@@ -33,7 +35,7 @@ export const featuredProjects: Project[] = [
     role: 'Full-Stack Developer',
     techStack: ['Python', 'Django', 'SQLite', 'Tailwind CSS'],
     imageUrl: '/projects/commission-monitoring-system.webp',
-    showPhone: false,
+    devices: 'laptop+tablet',
     deviceFinish: 'black',
     order: 2,
     isFeatured: true,
@@ -51,7 +53,7 @@ export const featuredProjects: Project[] = [
     techStack: ['Next.js', 'TypeScript', 'Tailwind CSS', 'Zustand', 'Framer Motion', 'Sanity', 'POS System'],
     imageUrl: '/projects/unwnd-cafe.webp',
     screenFocusX: 0,
-    showPhone: true,
+    devices: 'tablet+phone',
     deviceFinish: 'white',
     order: 3,
     isFeatured: true,
@@ -67,7 +69,7 @@ export const featuredProjects: Project[] = [
     role: 'Full-Stack Developer',
     techStack: ['PHP', 'Laravel', 'HTML', 'Tailwind CSS'],
     imageUrl: '/projects/leads-management-system.webp',
-    showPhone: false,
+    devices: 'laptop+tablet',
     deviceFinish: 'silver',
     order: 4,
     isFeatured: true,
@@ -84,7 +86,7 @@ export const featuredProjects: Project[] = [
     role: 'Full-Stack Developer',
     techStack: ['React', 'Firebase', 'Google Vertex AI', 'Cloud Vision OCR', 'Gemini LLMs'],
     imageUrl: '/projects/maneho-ai.webp',
-    showPhone: true,
+    devices: 'pc+phone',
     deviceFinish: 'black',
     order: 5,
     isFeatured: true,
@@ -101,7 +103,7 @@ export const featuredProjects: Project[] = [
     role: 'Full-Stack Developer',
     techStack: ['React', 'TypeScript', 'Node.js', 'Firebase'],
     imageUrl: '/projects/flux-fitness-tracker.webp',
-    showPhone: true,
+    devices: 'tablet+phone',
     deviceFinish: 'white',
     order: 6,
     isFeatured: true,
@@ -121,7 +123,7 @@ export const featuredProjects: Project[] = [
     techStack: ['Manual Testing', 'Test Planning', 'Regression Testing', 'UI/UX QA'],
     imageUrl: '/projects/cadpractice.webp',
     screenFocusX: 0.3,
-    showPhone: true,
+    devices: 'laptop+phone',
     deviceFinish: 'silver',
     order: 1,
     isFeatured: true,
@@ -139,7 +141,7 @@ export const featuredProjects: Project[] = [
     techStack: ['AI Feature Testing', 'Manual Testing', 'Regression Testing', 'API Testing'],
     imageUrl: '/projects/switchboard.webp',
     screenFocusX: 0.3,
-    showPhone: true,
+    devices: 'pc+phone',
     deviceFinish: 'black',
     order: 2,
     isFeatured: true,
@@ -155,7 +157,7 @@ export const featuredProjects: Project[] = [
     role: 'QA Engineer',
     techStack: ['Functional Testing', 'RBAC Testing', 'Manual Testing', 'Regression Testing'],
     imageUrl: '/projects/tms.webp',
-    showPhone: true,
+    devices: 'laptop+tablet',
     deviceFinish: 'white',
     order: 3,
     isFeatured: true,
@@ -172,7 +174,7 @@ export const featuredProjects: Project[] = [
     role: 'QA Engineer',
     techStack: ['E2E Testing', 'Cross-browser QA', 'Accessibility Testing', 'Mobile QA'],
     imageUrl: '/projects/mythica.webp',
-    showPhone: true,
+    devices: 'tablet+phone',
     deviceFinish: 'silver',
     order: 4,
     isFeatured: true,
@@ -190,7 +192,7 @@ export const featuredProjects: Project[] = [
     techStack: ['Manual Testing', 'Functional Testing', 'Regression Testing', 'E2E Testing'],
     imageUrl: '/projects/reviva.webp',
     screenFocusX: 0,
-    showPhone: true,
+    devices: 'pc+phone',
     deviceFinish: 'black',
     order: 5,
     isFeatured: true,

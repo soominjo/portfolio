@@ -6,9 +6,11 @@ import { ScreenshotFallback } from './ScreenshotFallback'
 const SLIDE: DeviceSlide = {
   id: 'flinki',
   label: 'Flinki',
+  devices: 'laptop+phone',
   desktopUrl: '/projects/flinki.webp',
+  tabletUrl: null,
   mobileUrl: null,
-  showPhone: true,
+  stillUrl: null,
   finish: 'silver',
   desktopFocusX: 0.5,
 }

@@ -8,9 +8,11 @@ export function toDeviceSlide(project: Project): DeviceSlide {
   return {
     id: project.id,
     label: project.title,
+    devices: project.devices,
     desktopUrl: project.imageUrl ?? null,
+    tabletUrl: project.tabletImageUrl ?? null,
     mobileUrl: project.mobileImageUrl ?? null,
-    showPhone: project.showPhone,
+    stillUrl: project.devicesImageUrl ?? null,
     finish: project.deviceFinish,
     desktopFocusX: project.screenFocusX ?? CENTRE,
   }

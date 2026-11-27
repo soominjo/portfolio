@@ -1,5 +1,6 @@
 import { act, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { DevicePair } from '../../../../../shared/types/project'
 import { intersection, reducedMotion } from '../../../test/controls'
 import DeviceStage from './DeviceStage'
 import { createDeviceScene, type DeviceScene } from './deviceScene'
@@ -19,11 +20,21 @@ function settle() {
   })
 }
 
-function slide(id: string, showPhone = true): DeviceSlide {
-  return { id, label: id, desktopUrl: `/${id}.webp`, mobileUrl: null, showPhone, finish: 'silver', desktopFocusX: 0.5 }
+function slide(id: string, devices: DevicePair = 'laptop+phone'): DeviceSlide {
+  return {
+    id,
+    label: id,
+    devices,
+    desktopUrl: `/${id}.webp`,
+    tabletUrl: null,
+    mobileUrl: null,
+    stillUrl: null,
+    finish: 'silver',
+    desktopFocusX: 0.5,
+  }
 }
 
-const SLIDES = [slide('one'), slide('two', false), slide('three')]
+const SLIDES = [slide('one'), slide('two', 'laptop+tablet'), slide('three')]
 
 function createFakeScene(): DeviceScene {
   return {
