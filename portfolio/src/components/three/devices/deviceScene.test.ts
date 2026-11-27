@@ -4,6 +4,7 @@ import { createDeviceScene, type DeviceScene } from './deviceScene'
 import type { DeviceSlide } from './deviceTypes'
 import { FINISHES } from './finishes'
 import { LID_CLOSED, LID_OPEN } from './laptopModel'
+import { PAIR_LAYOUT } from './pairLayout'
 
 interface FakeRenderer {
   setSize: Mock
@@ -232,14 +233,55 @@ describe('createDeviceScene', () => {
     expect(object<Group>(scene, 'phone').position.y).toBeCloseTo(0)
   })
 
-  it('hides the phone and centres the laptop when the slide has no phone', () => {
+  it("shows only the pair's two devices", () => {
+    const { scene } = setup()
+    scene.playIntro({ immediate: true })
+    scene.setSlide({ ...ALPHA, devices: 'pc+phone' }, { immediate: true })
+    scene.update(0)
+    const visible = ['laptop', 'pc', 'tablet', 'phone'].filter((name) => object<Group>(scene, name).visible)
+    expect(visible).toEqual(['pc', 'phone'])
+  })
+
+  it('swaps the phone for a tablet at once, with no new motion', () => {
     const { scene } = setup()
     scene.playIntro({ immediate: true })
     scene.setSlide(ALPHA, { immediate: true })
     scene.setSlide(BETA, { immediate: false })
-    runFor(scene, 2000)
+    scene.update(0)
     expect(object<Group>(scene, 'phone').visible).toBe(false)
-    expect(object<Group>(scene, 'laptop').position.x).toBeCloseTo(0, 2)
+    expect(object<Group>(scene, 'tablet').visible).toBe(true)
+    expect(object<Group>(scene, 'tablet').position.y).toBeCloseTo(0)
+  })
+
+  it('moves the tablet to centre stage when it becomes the main device', () => {
+    const { scene } = setup()
+    scene.playIntro({ immediate: true })
+    scene.setSlide(BETA, { immediate: true })
+    scene.setSlide({ ...BETA, id: 'gamma', devices: 'tablet+phone' }, { immediate: false })
+    const tablet = object<Group>(scene, 'tablet')
+    const spot = PAIR_LAYOUT['tablet+phone'].main
+    expect(tablet.position.x).toBeCloseTo(spot.x)
+    expect(tablet.position.z).toBeCloseTo(spot.z)
+    expect(tablet.scale.x).toBeCloseTo(spot.scale)
+    scene.update(0)
+    expect(tablet.position.x).toBeCloseTo(spot.x)
+  })
+
+  it('keeps the companion away until the intro, whatever the pair', () => {
+    const { scene } = setup()
+    scene.setSlide({ ...ALPHA, devices: 'pc+phone' }, { immediate: true })
+    runFor(scene, 1000)
+    expect(object<Group>(scene, 'pc').visible).toBe(true)
+    expect(object<Group>(scene, 'phone').visible).toBe(false)
+  })
+
+  it('tweens the finish on every device', () => {
+    const { scene } = setup()
+    scene.setSlide({ ...ALPHA, devices: 'pc+phone' }, { immediate: true })
+    scene.setSlide({ ...ALPHA, id: 'gamma', devices: 'pc+phone', finish: 'black' }, { immediate: false })
+    runFor(scene, 600)
+    const body = object<Mesh<never, MeshPhysicalMaterial>>(scene, 'pc-body').material
+    expect(body.color.getHexString()).toBe(FINISHES.black.body.slice(1))
   })
 
   it('tweens to the new finish', () => {

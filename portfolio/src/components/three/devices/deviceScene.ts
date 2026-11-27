@@ -2,7 +2,7 @@ import { PerspectiveCamera, Scene, type Texture } from 'three'
 import { createDeviceMotion } from './deviceMotion'
 import { createDeviceRig } from './deviceRig'
 import type { DeviceSlide } from './deviceTypes'
-import { frameDevices } from './framing'
+import { FOV, frameDevices } from './framing'
 import { createPlaceholderTexture } from './placeholderTexture'
 import { addLights, createEnvironment, createRenderer } from './sceneSetup'
 import { createScreenFeed } from './screenFeed'
@@ -32,9 +32,8 @@ export interface DeviceScene {
   dispose(): void
 }
 
-const FOV = 30
-
-function frameCamera(camera: PerspectiveCamera, aspect: number): void {
+/** Points `camera` at the devices for a canvas of `aspect`. */
+export function frameCamera(camera: PerspectiveCamera, aspect: number): void {
   const framing = frameDevices(aspect, FOV)
   camera.aspect = aspect
   camera.position.set(0, framing.cameraY, framing.cameraZ)

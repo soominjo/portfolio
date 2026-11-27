@@ -64,8 +64,8 @@ function settle(slot: ScreenSlot): void {
 export function createScreenFeed(renderer: WebGLRenderer, rig: DeviceRig, options: ScreenFeedOptions): ScreenFeed {
   const cache = createTextureCache(options.loadTexture ?? defaultLoader(), CACHE_SIZE)
   const placeholders = new Map<string, Texture>()
-  const laptop: ScreenSlot = { layers: rig.laptop.screen, aspect: rig.laptop.screenAspect, fade: null }
-  const phone: ScreenSlot = { layers: rig.phone.screen, aspect: rig.phone.screenAspect, fade: null }
+  const laptop: ScreenSlot = { layers: rig.models.laptop.screen, aspect: rig.models.laptop.screenAspect, fade: null }
+  const phone: ScreenSlot = { layers: rig.models.phone.screen, aspect: rig.models.phone.screenAspect, fade: null }
   let token = 0
   let disposed = false
 
