@@ -4,7 +4,7 @@
 import { featuredProjects } from '../../../shared/data/projects'
 import { toDeviceSlide } from '../components/projects/deviceSlides'
 import { createDeviceScene } from '../components/three/devices/deviceScene'
-import { STILL_QUALITY, STILL_SIZE, stillPath } from './stillSpec'
+import { STILL_QUALITY, STILL_SIZE, stillPath, stillProblems } from './stillSpec'
 
 interface RenderedStill {
   /** Where the file goes under public/. */
@@ -34,18 +34,40 @@ scene.resize(STILL_SIZE.width, STILL_SIZE.height)
 scene.playIntro({ immediate: true })
 
 const projects = featuredProjects.filter((project) => project.isFeatured)
-// The placeholder phone screens draw text in these; canvas text alone never
-// makes the browser fetch a font, so load them before the first still.
-const fontsLoaded = Promise.all([document.fonts.load("700 220px 'Syne'"), document.fonts.load("500 34px 'DM Sans'")])
+// The placeholder phone screens draw text in these. Canvas text alone never
+// makes the browser fetch a font, so they are loaded before the first still.
+const PLACEHOLDER_FONTS = [
+  { family: 'Syne', spec: "700 220px 'Syne'" },
+  { family: 'DM Sans', spec: "500 34px 'DM Sans'" },
+] as const
+
+function fontIsLoaded(family: string): boolean {
+  let loaded = false
+  document.fonts.forEach((face) => {
+    if (face.family.replace(/["']/g, '') === family && face.status === 'loaded') loaded = true
+  })
+  return loaded
+}
+
+// fonts.check() says yes when no face matches at all, as when the font
+// stylesheet never arrived offline, so this looks for a loaded face instead.
+// Asked lazily: by the first still, the page's stylesheet is in.
+let fontsReady: Promise<boolean> | null = null
+const loadFonts = (): Promise<boolean> =>
+  (fontsReady ??= Promise.all(PLACEHOLDER_FONTS.map((font) => document.fonts.load(font.spec))).then(
+    () => PLACEHOLDER_FONTS.every((font) => fontIsLoaded(font.family)),
+    () => false,
+  ))
 
 window.deviceStills = {
   ids: projects.map((project) => project.id),
   async render(projectId) {
     const project = projects.find((candidate) => candidate.id === projectId)
     if (!project) throw new Error(`No featured project "${projectId}".`)
-    await fontsLoaded
+    const fontsLoaded = await loadFonts()
     scene.setSlide(toDeviceSlide(project), { immediate: true })
-    await scene.screensReady()
+    const problems = stillProblems(project.id, await scene.screensReady(), fontsLoaded)
+    if (problems.length > 0) throw new Error(problems.join('\n'))
     scene.update(performance.now())
     scene.render()
     // Read in the same task as the render, before the browser clears the canvas.

@@ -245,6 +245,21 @@ describe('createDeviceScene', () => {
     expect(ready).toBe(true)
   })
 
+  it('reports a screenshot that failed to load, so a still is never saved with a placeholder by mistake', async () => {
+    const { scene, loads } = setup()
+    scene.setSlide(ALPHA, { immediate: true })
+    loads.get('/alpha.webp')?.reject(new Error('corrupt image'))
+    loads.get('/alpha-mobile.webp')?.resolve(screenshot(351, 752))
+    await expect(scene.screensReady()).resolves.toEqual({ failedUrls: ['/alpha.webp'] })
+  })
+
+  it('reports no failures when every screen got its picture, or a placeholder it was meant to show', async () => {
+    const { scene, loads } = setup()
+    scene.setSlide({ ...ALPHA, mobileUrl: null }, { immediate: true })
+    loads.get('/alpha.webp')?.resolve(screenshot())
+    await expect(scene.screensReady()).resolves.toEqual({ failedUrls: [] })
+  })
+
   it('frees the copies of pictures it no longer shows', async () => {
     const { scene, loads } = setup()
     scene.setSlide(ALPHA, { immediate: true })

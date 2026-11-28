@@ -2,7 +2,7 @@
 // another) over the DevTools protocol, rendering on the real GPU so WebGL works.
 // No dependencies: Node 24's global WebSocket and fetch.
 import { spawn } from 'node:child_process'
-import { existsSync, mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -157,12 +157,26 @@ async function openPage(base: string, viewport: { readonly width: number; readon
   }
 }
 
+/**
+ * The port the browser chose for DevTools: it writes it to DevToolsActivePort
+ * in its profile. Never a fixed port, so another browser already listening
+ * there can't be driven, or closed, by mistake.
+ */
+function readActivePort(profile: string): number | null {
+  try {
+    const port = Number(readFileSync(join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0])
+    return Number.isInteger(port) && port > 0 ? port : null
+  } catch {
+    return null // not written yet
+  }
+}
+
 /** Starts the browser headless with GPU rendering, in a throwaway profile. */
-export async function launchHeadless(port = 9361): Promise<HeadlessBrowser> {
+export async function launchHeadless(): Promise<HeadlessBrowser> {
   const profile = mkdtempSync(join(tmpdir(), 'device-stills-'))
   const args = [
     '--headless=new',
-    `--remote-debugging-port=${port}`,
+    '--remote-debugging-port=0',
     `--user-data-dir=${profile}`,
     '--no-first-run',
     '--no-default-browser-check',
@@ -173,21 +187,22 @@ export async function launchHeadless(port = 9361): Promise<HeadlessBrowser> {
     'about:blank',
   ]
   const child = spawn(findBrowser(), args, { stdio: 'ignore' })
-  const base = `http://127.0.0.1:${port}`
+  let startError: Error | null = null
+  child.on('error', (error) => {
+    startError = error
+  })
   const deadline = Date.now() + START_TIMEOUT_MS
-  let version: { webSocketDebuggerUrl: string } | null = null
-  while (!version) {
-    try {
-      version = await getJson<{ webSocketDebuggerUrl: string }>(`${base}/json/version`)
-    } catch {
-      if (Date.now() > deadline) {
-        child.kill()
-        throw new Error('The browser did not start.')
-      }
-      await wait(POLL_MS)
+  let port = readActivePort(profile)
+  while (port === null) {
+    if (startError !== null || Date.now() > deadline) {
+      child.kill()
+      throw new Error(`The browser did not start${startError ? `: ${(startError as Error).message}` : '.'}`)
     }
+    await wait(POLL_MS)
+    port = readActivePort(profile)
   }
-  const browserUrl = version.webSocketDebuggerUrl
+  const base = `http://127.0.0.1:${port}`
+  const { webSocketDebuggerUrl: browserUrl } = await getJson<{ webSocketDebuggerUrl: string }>(`${base}/json/version`)
 
   return {
     newPage: (viewport) => openPage(base, viewport),
@@ -197,8 +212,10 @@ export async function launchHeadless(port = 9361): Promise<HeadlessBrowser> {
         await browser.send('Browser.close').catch(() => undefined)
         browser.close()
       } catch {
-        child.kill()
+        // Killed below either way.
       }
+      // Always ours to stop: never leave an orphaned browser behind.
+      child.kill()
       await wait(500)
       try {
         rmSync(profile, { recursive: true, force: true, maxRetries: 3 })

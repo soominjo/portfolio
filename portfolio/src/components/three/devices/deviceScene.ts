@@ -1,7 +1,7 @@
 import { PerspectiveCamera, Scene, type Texture } from 'three'
 import { createDeviceMotion } from './deviceMotion'
 import { createDeviceRig } from './deviceRig'
-import type { DeviceSlide } from './deviceTypes'
+import type { DeviceSlide, ScreenReport } from './deviceTypes'
 import { FOV, frameDevices } from './framing'
 import { createPlaceholderTexture } from './placeholderTexture'
 import { addLights, createEnvironment, createRenderer } from './sceneSetup'
@@ -15,16 +15,16 @@ export interface DeviceSceneOptions {
   readonly onChange?: () => void
 }
 
-/** The showcase's laptop and phone, framework-free: the caller drives frames. */
+/** The showcase's device pairs, framework-free: the caller drives frames. */
 export interface DeviceScene {
   readonly scene: Scene
   resize(width: number, height: number): void
   setSlide(slide: DeviceSlide, options: { readonly immediate: boolean }): void
   /** Starts loading screenshots that are likely next. */
   prefetch(slides: readonly DeviceSlide[]): void
-  /** Resolves once every screen of the current slide shows its picture or placeholder. */
-  screensReady(): Promise<void>
-  /** Lid swings open and the phone springs up, once. */
+  /** Resolves once every screen of the current slide shows its picture or placeholder, saying which screenshots failed. */
+  screensReady(): Promise<ScreenReport>
+  /** The lid swings open and the companion device springs up, once. */
   playIntro(options: { readonly immediate: boolean }): void
   /** Pointer position across the window, each axis -0.5..0.5. */
   setPointer(x: number, y: number): void

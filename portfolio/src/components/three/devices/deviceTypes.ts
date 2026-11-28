@@ -3,6 +3,12 @@ import type { DeviceFinish, DevicePair } from '../../../../../shared/types/proje
 /** The four devices the showcase can stand a project on. */
 export type DeviceKind = 'laptop' | 'pc' | 'tablet' | 'phone'
 
+/** How a slide's screens turned out once each has its picture. */
+export interface ScreenReport {
+  /** Screenshots that failed to load, whose screens fell back to the placeholder. */
+  readonly failedUrls: readonly string[]
+}
+
 /**
  * What the showcase devices display for one project. Kept free of three.js
  * imports so the page can build slides without pulling three into its chunk.

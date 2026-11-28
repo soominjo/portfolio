@@ -216,8 +216,18 @@ The Projects section is a pinned scroll through every project, engineering first
   - **Motion:** the lid swings open and the companion device springs up the first time the stage is in view, and the devices lean toward the cursor. Switching projects adds no motion of its own: the new pair stands in place at once, the laptop slides when its spot moves, and the finish tweens.
   - **No WebGL:** the still of the project's pair shows instead (see Stills), contained like the 3D view. A project without a still shows its desktop screenshot alone.
 - **Stills:** a transparent WebP of each project on its pair, in `public/projects/devices/<id>.webp` (`devicesImageUrl`). They are the no-WebGL fallback, and layouts that show many projects at once can use them. They are rendered from the real 3D scene at 1380 × 900, the composition's shape, and sit on either theme.
-  - Run `npm run stills` in `portfolio/`. It serves the dev-only `stills.html` with Vite and saves what that page draws in headless Edge on the GPU. Set `BROWSER_PATH` to use another Chromium browser.
-  - Re-run it whenever a project's screenshots, pair or finish change, then commit the files. `projectData.test.ts` fails if a project's still is missing.
+  - Run `npm run stills` in `portfolio/`. It serves the dev-only `stills.html` with Vite and saves what that page draws in headless Edge on the GPU.
+  - It needs:
+    - Node 22.18 or later, because it runs TypeScript directly.
+    - Edge or Chrome on a machine with a GPU. Set `BROWSER_PATH` to use another Chromium browser.
+    - The network, for the site's fonts.
+  - It stops without writing a still if a screenshot fails to load or the fonts don't, so a placeholder never ships by mistake.
+  - Re-run it, then commit the files, whenever anything a still shows changes:
+    - a project's screenshots, pair or finish
+    - the device models or their spots (`pairLayout.ts`)
+    - the framing or camera
+    - the lights, or the finish colours
+  - Nothing detects a stale still. `projectData.test.ts` only fails when a still is missing.
 - **Background:** each project has its own faint animated scene behind the devices (`backdrops/`), in colours taken from its screenshot. Scenes and palettes live in `backdrops/projectBackdrops.ts`:
 
   | Project | Scene |

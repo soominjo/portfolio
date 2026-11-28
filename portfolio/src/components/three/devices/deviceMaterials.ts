@@ -2,7 +2,7 @@ import { Color, MeshPhysicalMaterial, MeshStandardMaterial } from 'three'
 import type { FinishSpec } from './finishes'
 import { lerp } from './motionMath'
 
-/** Materials shared by the laptop and phone, so one finish change recolours both. */
+/** Materials shared by all four devices, so one finish change recolours every one. */
 export interface DeviceMaterials {
   /** Aluminium shell. */
   readonly body: MeshPhysicalMaterial

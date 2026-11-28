@@ -20,10 +20,11 @@ function neighbours(slides: readonly DeviceSlide[], index: number): DeviceSlide[
 }
 
 /**
- * The showcase's 3D laptop and phone. The first slide appears at once and
- * later ones cross-fade; the lid opens the first time the stage is in view;
- * the devices lean toward the cursor. Frames are drawn only while something
- * moves. Reduced motion skips every animation but still swaps the screens.
+ * The showcase's 3D devices: each slide's pair. The first slide appears at
+ * once, and later ones swap their devices in place and cross-fade their
+ * screens; the lid opens the first time the stage is in view; the devices
+ * lean toward the cursor. Frames are drawn only while something moves.
+ * Reduced motion skips every animation but still swaps the screens.
  */
 export default function DeviceStage({ slides, activeIndex, fallback, className }: DeviceStageProps) {
   const containerRef = useRef<HTMLDivElement>(null)

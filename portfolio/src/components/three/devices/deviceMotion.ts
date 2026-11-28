@@ -25,8 +25,9 @@ type MotionState = Readonly<Record<SpringKey, SpringState>>
 type MotionTargets = Readonly<Record<SpringKey, number>>
 
 const SPRING_KEYS: readonly SpringKey[] = ['lid', 'companion', 'mainX', 'leanX', 'leanY']
-// Hamish's values: the lid swings open at 80/20, the phone springs up at
-// 60/20, and the cursor lean follows at 40/20 with mass 1.4.
+// Hamish's values: the lid swings open at 80/20, his phone springs up at
+// 60/20 (here, whichever companion device the pair has), and the cursor lean
+// follows at 40/20 with mass 1.4.
 const SPRINGS: Readonly<Record<SpringKey, SpringConfig>> = {
   lid: { stiffness: 80, damping: 20, mass: 1 },
   companion: { stiffness: 60, damping: 20, mass: 1 },

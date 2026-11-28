@@ -2,7 +2,7 @@ import { SRGBColorSpace, TextureLoader, type Texture, type WebGLRenderer } from 
 import type { DevicePair } from '../../../../../shared/types/project'
 import { pairHas, PAIR_DEVICES } from './devicePairs'
 import type { DeviceRig } from './deviceRig'
-import type { DeviceKind, DeviceSlide } from './deviceTypes'
+import type { DeviceKind, DeviceSlide, ScreenReport } from './deviceTypes'
 import { clamp01, easeInOutCubic } from './motionMath'
 import { coverTransform, croppedCopy } from './screenFit'
 import type { ScreenLayers } from './screenLayers'
@@ -20,7 +20,7 @@ export interface ScreenFeed {
   show(slide: DeviceSlide, immediate: boolean): void
   prefetch(slides: readonly DeviceSlide[]): void
   /** Resolves once every screen of the latest slide shows its picture or placeholder. */
-  ready(): Promise<void>
+  ready(): Promise<ScreenReport>
   /** Advances cross-fades; true while one is running. */
   update(nowMs: number): boolean
   dispose(): void
@@ -90,7 +90,7 @@ export function createScreenFeed(renderer: WebGLRenderer, rig: DeviceRig, option
   const views = new Map<Texture, View>()
   let token = 0
   let pair: DevicePair | null = null
-  let latest: Promise<void> = Promise.resolve()
+  let latest: Promise<ScreenReport> = Promise.resolve({ failedUrls: [] })
   let disposed = false
 
   const placeholderFor = (label: string): Texture => {
@@ -101,7 +101,9 @@ export function createScreenFeed(renderer: WebGLRenderer, rig: DeviceRig, option
 
   const onScreen = (): Texture[] => KINDS.flatMap((kind) => slots[kind].layers.displayed())
 
-  // Frees the copies no screen shows any more, and keeps the pictures behind the rest cached.
+  // Frees the copies no screen holds any more, and keeps the pictures behind
+  // the rest cached. A device that left the pair keeps its last copy (hidden)
+  // until it comes back and is cleared.
   const tidy = () => {
     const shown = new Set(onScreen())
     for (const [view] of views) {
@@ -142,14 +144,25 @@ export function createScreenFeed(renderer: WebGLRenderer, rig: DeviceRig, option
     options.onChange?.()
   }
 
-  const load = (slot: ScreenSlot, source: ScreenSource, label: string, immediate: boolean): Promise<void> => {
+  /** Shows the slot's picture; resolves to the URL that failed to load, if it did. */
+  const load = (slot: ScreenSlot, source: ScreenSource, label: string, immediate: boolean): Promise<string | null> => {
     const slideToken = token
     const showPlaceholder = () => present(slot, placeholderFor(label), CENTRE, slideToken, immediate)
-    if (source.url === null) {
+    const { url } = source
+    if (url === null) {
       showPlaceholder()
-      return Promise.resolve()
+      return Promise.resolve(null)
     }
-    return cache.get(source.url).then((texture) => present(slot, texture, source.focusX, slideToken, immediate), showPlaceholder)
+    return cache.get(url).then(
+      (texture) => {
+        present(slot, texture, source.focusX, slideToken, immediate)
+        return null
+      },
+      () => {
+        showPlaceholder()
+        return url
+      },
+    )
   }
 
   return {
@@ -170,7 +183,7 @@ export function createScreenFeed(renderer: WebGLRenderer, rig: DeviceRig, option
           }
           return load(slot, screenSource(slide, kind), slide.label, immediate || entering)
         }),
-      ).then(() => undefined)
+      ).then((failed) => ({ failedUrls: [...new Set(failed.filter((url): url is string => url !== null))] }))
     },
     prefetch(slides) {
       const urls = slides.flatMap((slide) => kindsOf(slide.devices).map((kind) => screenSource(slide, kind).url))
