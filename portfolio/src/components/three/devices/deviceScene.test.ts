@@ -182,6 +182,18 @@ describe('createDeviceScene', () => {
     expect(beta.repeat.x).toBe(1)
   })
 
+  it('uploads a screenshot once when the laptop and the tablet both show it', async () => {
+    const { scene, loads } = setup()
+    scene.setSlide(BETA, { immediate: true })
+    const beta = screenshot(2000, 1000)
+    beta.needsUpdate = true
+    const version = beta.source.version
+    loads.get('/beta.webp')?.resolve(beta)
+    await flush()
+    expect(shownSource(scene, 'tablet-screen-base')).toBe(beta.source)
+    expect(beta.source.version).toBe(version)
+  })
+
   it("centres the tablet's crop on the side the project keeps", async () => {
     const { scene, loads } = setup()
     scene.setSlide({ ...BETA, desktopFocusX: 0 }, { immediate: true })

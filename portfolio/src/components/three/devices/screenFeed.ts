@@ -4,7 +4,7 @@ import { pairHas, PAIR_DEVICES } from './devicePairs'
 import type { DeviceRig } from './deviceRig'
 import type { DeviceKind, DeviceSlide } from './deviceTypes'
 import { clamp01, easeInOutCubic } from './motionMath'
-import { coverTransform } from './screenFit'
+import { coverTransform, croppedCopy } from './screenFit'
 import type { ScreenLayers } from './screenLayers'
 import { createTextureCache, type TextureLoadFn } from './textureCache'
 
@@ -119,12 +119,9 @@ export function createScreenFeed(renderer: WebGLRenderer, rig: DeviceRig, option
 
   /** A copy of `base` cropped to the slot's shape, keeping `focusX` of a too-wide picture. */
   const fitView = (slot: ScreenSlot, base: Texture, focusX: number): Texture => {
-    const view = base.clone()
-    const fit = coverTransform(imageAspect(base, slot.aspect), slot.aspect, focusX)
+    const view = croppedCopy(base, coverTransform(imageAspect(base, slot.aspect), slot.aspect, focusX))
     view.colorSpace = SRGBColorSpace
     view.anisotropy = renderer.capabilities.getMaxAnisotropy()
-    view.repeat.set(fit.repeatX, fit.repeatY)
-    view.offset.set(fit.offsetX, fit.offsetY)
     views.set(view, { base, focusX })
     return view
   }
