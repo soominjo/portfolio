@@ -42,6 +42,7 @@ function createFakeScene(): DeviceScene {
     resize: vi.fn(),
     setSlide: vi.fn(),
     prefetch: vi.fn(),
+    screensReady: vi.fn(() => Promise.resolve()),
     playIntro: vi.fn(),
     setPointer: vi.fn(),
     update: vi.fn(() => false),

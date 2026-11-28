@@ -112,6 +112,11 @@ function screenMap(scene: DeviceScene, name: string): Texture | null {
   return object<Mesh<never, MeshBasicMaterial>>(scene, name).material.map
 }
 
+/** Each screen shows its own cropped copy of a picture; this is the picture it copies. */
+function shownSource(scene: DeviceScene, name: string): Texture['source'] | null {
+  return screenMap(scene, name)?.source ?? null
+}
+
 describe('createDeviceScene', () => {
   beforeEach(() => {
     control.renderers.length = 0
@@ -140,7 +145,7 @@ describe('createDeviceScene', () => {
     const alpha = screenshot()
     loads.get('/alpha.webp')?.resolve(alpha)
     await flush()
-    expect(screenMap(scene, 'laptop-screen-base')).toBe(alpha)
+    expect(shownSource(scene, 'laptop-screen-base')).toBe(alpha.source)
     expect(onChange).toHaveBeenCalled()
   })
 
@@ -150,8 +155,95 @@ describe('createDeviceScene', () => {
     const alpha = screenshot(2000, 1000)
     loads.get('/alpha.webp')?.resolve(alpha)
     await flush()
-    expect(alpha.repeat.x).toBeCloseTo(0.8)
-    expect(alpha.offset.x).toBeCloseTo(0.1)
+    expect(screenMap(scene, 'laptop-screen-base')?.repeat.x).toBeCloseTo(0.8)
+    expect(screenMap(scene, 'laptop-screen-base')?.offset.x).toBeCloseTo(0.1)
+  })
+
+  it('shows the desktop screenshot on the PC, cropped like the laptop', async () => {
+    const { scene, loads } = setup()
+    scene.setSlide({ ...ALPHA, devices: 'pc+phone' }, { immediate: true })
+    const alpha = screenshot(2000, 1000)
+    loads.get('/alpha.webp')?.resolve(alpha)
+    await flush()
+    expect(shownSource(scene, 'pc-screen-base')).toBe(alpha.source)
+    expect(screenMap(scene, 'pc-screen-base')?.repeat.x).toBeCloseTo(0.8)
+  })
+
+  it('crops one screenshot two ways for the laptop and the tablet', async () => {
+    const { scene, loads } = setup()
+    scene.setSlide(BETA, { immediate: true })
+    const beta = screenshot(2000, 1000)
+    loads.get('/beta.webp')?.resolve(beta)
+    await flush()
+    expect(shownSource(scene, 'laptop-screen-base')).toBe(beta.source)
+    expect(shownSource(scene, 'tablet-screen-base')).toBe(beta.source)
+    expect(screenMap(scene, 'laptop-screen-base')?.repeat.x).toBeCloseTo(1.6 / 2)
+    expect(screenMap(scene, 'tablet-screen-base')?.repeat.x).toBeCloseTo(4 / 3 / 2)
+    expect(beta.repeat.x).toBe(1)
+  })
+
+  it("centres the tablet's crop on the side the project keeps", async () => {
+    const { scene, loads } = setup()
+    scene.setSlide({ ...BETA, desktopFocusX: 0 }, { immediate: true })
+    loads.get('/beta.webp')?.resolve(screenshot(2000, 1000))
+    await flush()
+    expect(screenMap(scene, 'tablet-screen-base')?.offset.x).toBe(0)
+  })
+
+  it('shows the tablet screenshot when the project has one', async () => {
+    const { scene, loads } = setup()
+    scene.setSlide({ ...BETA, tabletUrl: '/beta-tablet.webp' }, { immediate: true })
+    const [desktop, tablet] = [screenshot(), screenshot(1024, 768)]
+    loads.get('/beta.webp')?.resolve(desktop)
+    loads.get('/beta-tablet.webp')?.resolve(tablet)
+    await flush()
+    expect(shownSource(scene, 'tablet-screen-base')).toBe(tablet.source)
+    expect(shownSource(scene, 'laptop-screen-base')).toBe(desktop.source)
+  })
+
+  it("shows nothing old on a device that comes back, only the new project's screen", async () => {
+    const { scene, loads } = setup()
+    scene.playIntro({ immediate: true })
+    scene.setSlide(BETA, { immediate: true })
+    loads.get('/beta.webp')?.resolve(screenshot())
+    await flush()
+    scene.setSlide(ALPHA, { immediate: false })
+    scene.setSlide({ ...BETA, id: 'gamma', desktopUrl: '/gamma.webp' }, { immediate: false })
+    expect(screenMap(scene, 'tablet-screen-base')).toBeNull()
+    expect(screenMap(scene, 'tablet-screen-top')).toBeNull()
+    const gamma = screenshot()
+    loads.get('/gamma.webp')?.resolve(gamma)
+    await flush()
+    expect(shownSource(scene, 'tablet-screen-base')).toBe(gamma.source)
+    expect(screenMap(scene, 'tablet-screen-top')).toBeNull()
+  })
+
+  it('resolves screensReady once every screen of the slide has its picture', async () => {
+    const { scene, loads } = setup()
+    scene.setSlide(ALPHA, { immediate: true })
+    let ready = false
+    void scene.screensReady().then(() => {
+      ready = true
+    })
+    loads.get('/alpha.webp')?.resolve(screenshot())
+    await flush()
+    expect(ready).toBe(false)
+    loads.get('/alpha-mobile.webp')?.resolve(screenshot(351, 752))
+    await flush()
+    expect(ready).toBe(true)
+  })
+
+  it('frees the copies of pictures it no longer shows', async () => {
+    const { scene, loads } = setup()
+    scene.setSlide(ALPHA, { immediate: true })
+    loads.get('/alpha.webp')?.resolve(screenshot())
+    await flush()
+    const shown = screenMap(scene, 'laptop-screen-base') as Texture
+    const dispose = vi.spyOn(shown, 'dispose')
+    scene.setSlide({ ...BETA, devices: 'laptop+phone' }, { immediate: true })
+    loads.get('/beta.webp')?.resolve(screenshot())
+    await flush()
+    expect(dispose).toHaveBeenCalled()
   })
 
   it('crops toward the side the slide asks to keep', async () => {
@@ -160,7 +252,7 @@ describe('createDeviceScene', () => {
     const alpha = screenshot(2000, 1000)
     loads.get('/alpha.webp')?.resolve(alpha)
     await flush()
-    expect(alpha.offset.x).toBe(0)
+    expect(screenMap(scene, 'laptop-screen-base')?.offset.x).toBe(0)
   })
 
   it('ignores a texture that resolves after a newer slide', async () => {
@@ -172,7 +264,7 @@ describe('createDeviceScene', () => {
     await flush()
     loads.get('/alpha.webp')?.resolve(screenshot())
     await flush()
-    expect(screenMap(scene, 'laptop-screen-base')).toBe(beta)
+    expect(shownSource(scene, 'laptop-screen-base')).toBe(beta.source)
   })
 
   it('falls back to the placeholder when a screenshot fails', async () => {
@@ -180,14 +272,14 @@ describe('createDeviceScene', () => {
     scene.setSlide(ALPHA, { immediate: true })
     loads.get('/alpha.webp')?.reject(new Error('404'))
     await flush()
-    expect(screenMap(scene, 'laptop-screen-base')).toBe(placeholder)
+    expect(shownSource(scene, 'laptop-screen-base')).toBe(placeholder.source)
   })
 
   it('shows the placeholder on the phone without a mobile screenshot', () => {
     const { scene, placeholder, createPlaceholder } = setup()
     scene.playIntro({ immediate: true })
     scene.setSlide({ ...ALPHA, mobileUrl: null }, { immediate: true })
-    expect(screenMap(scene, 'phone-screen-base')).toBe(placeholder)
+    expect(shownSource(scene, 'phone-screen-base')).toBe(placeholder.source)
     expect(createPlaceholder).toHaveBeenCalledWith('Alpha')
   })
 
@@ -201,9 +293,9 @@ describe('createDeviceScene', () => {
     loads.get('/beta.webp')?.resolve(beta)
     await flush()
     scene.update(0)
-    expect(screenMap(scene, 'laptop-screen-top')).toBe(beta)
+    expect(shownSource(scene, 'laptop-screen-top')).toBe(beta.source)
     runFor(scene, 600)
-    expect(screenMap(scene, 'laptop-screen-base')).toBe(beta)
+    expect(shownSource(scene, 'laptop-screen-base')).toBe(beta.source)
   })
 
   it('keeps the lid closed and the phone away until the intro plays', () => {
@@ -300,6 +392,13 @@ describe('createDeviceScene', () => {
     scene.setPointer(0.5, 0)
     runFor(scene, 1000)
     expect(rig.rotation.y).toBeGreaterThan(resting + 0.1)
+  })
+
+  it("prefetches the tablet's screenshot of nearby slides", () => {
+    const { scene, loadTexture } = setup()
+    scene.prefetch([{ ...BETA, tabletUrl: '/beta-tablet.webp' }])
+    expect(loadTexture).toHaveBeenCalledWith('/beta-tablet.webp')
+    expect(loadTexture).toHaveBeenCalledWith('/beta.webp')
   })
 
   it('prefetches the screenshots of nearby slides', () => {

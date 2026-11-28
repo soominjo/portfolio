@@ -22,6 +22,8 @@ export interface DeviceScene {
   setSlide(slide: DeviceSlide, options: { readonly immediate: boolean }): void
   /** Starts loading screenshots that are likely next. */
   prefetch(slides: readonly DeviceSlide[]): void
+  /** Resolves once every screen of the current slide shows its picture or placeholder. */
+  screensReady(): Promise<void>
   /** Lid swings open and the phone springs up, once. */
   playIntro(options: { readonly immediate: boolean }): void
   /** Pointer position across the window, each axis -0.5..0.5. */
@@ -73,6 +75,9 @@ export function createDeviceScene(canvas: HTMLCanvasElement, options: DeviceScen
     },
     prefetch(slides) {
       feed.prefetch(slides)
+    },
+    screensReady() {
+      return feed.ready()
     },
     playIntro({ immediate }) {
       motion.playIntro(immediate)
