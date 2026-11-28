@@ -202,11 +202,22 @@ The Projects section is a pinned scroll through every project, engineering first
   QA taglines describe the product, not the testing ("A mythology magazine…"), since the meta line already says QA Engineer.
 
   Every panel stays in the DOM and only the active one is visible. Keyboard focus on a hidden panel scrolls to its project.
-- **Devices:** a 3D laptop, plus a phone when `showPhone` is set, modelled in code with three.js (`src/components/three/devices/`, lazy-loaded inside `DecorativeBoundary`).
-  - **Screens:** the laptop shows `imageUrl`, cover-cropped to 16:10; `screenFocusX` (0–1, default 0.5) picks which side of a wider shot to keep. The phone shows `mobileImageUrl`, or a generated placeholder (the project's initial on the site gradient) until one exists. Screenshots cross-fade over 350 ms.
-  - **Finishes:** `silver`, `black` or `white`, set by `deviceFinish`, tweening between projects. Neighbouring projects never share one.
-  - **Motion:** the lid swings open and the phone springs up the first time the stage is in view, and the devices lean toward the cursor. When a project has no phone, the laptop slides to the centre.
-  - **No WebGL:** the desktop screenshot shows on its own.
+- **Devices:** each project stands on one pair of devices, set by `devices`: `laptop+phone`, `laptop+tablet`, `pc+phone` or `tablet+phone` (main device first). Neighbouring projects never share a pair. All four are modelled in code with three.js (`src/components/three/devices/`, lazy-loaded inside `DecorativeBoundary`) and share one set of materials:
+  - **Laptop** and **phone:** an aluminium laptop with keys and a trackpad, and a modern phone with a camera island.
+  - **Tablet:** a 4:3 tablet held sideways on a desk stand, tipped back like the laptop's lid.
+  - **PC:** an all-in-one desktop with a chin in the finish colour, a bent-plate stand and a slim keyboard. Its screen is the laptop's 16:10.
+  - **Framing:** every pair is placed (`pairLayout.ts`) to fill the same composition box (`framing.ts`), so the camera and the backdrops never move between projects. `pairLayout.test.ts` checks each pair fits, fills and centres like the laptop and phone, at canvas shapes from 0.6 to 2.5.
+  - **Screens:**
+    - The laptop and PC show `imageUrl`, cover-cropped to 16:10. `screenFocusX` (0–1, default 0.5) picks which side of a wider shot to keep.
+    - The tablet shows `tabletImageUrl`, or else a 4:3 crop of `imageUrl` around the same focus. The crop is final for Commission, Leads and TMS, which have no live site.
+    - The phone shows `mobileImageUrl`, or a generated placeholder (the project's initial on the site gradient) until one exists.
+    - Screenshots cross-fade over 350 ms. A device that comes back shows its new screen at once.
+  - **Finishes:** `silver`, `black` or `white`, set by `deviceFinish`, tweening between projects on every device. Neighbouring projects never share one.
+  - **Motion:** the lid swings open and the companion device springs up the first time the stage is in view, and the devices lean toward the cursor. Switching projects adds no motion of its own: the new pair stands in place at once, the laptop slides when its spot moves, and the finish tweens.
+  - **No WebGL:** the still of the project's pair shows instead (see Stills), contained like the 3D view. A project without a still shows its desktop screenshot alone.
+- **Stills:** a transparent WebP of each project on its pair, in `public/projects/devices/<id>.webp` (`devicesImageUrl`). They are the no-WebGL fallback, and layouts that show many projects at once can use them. They are rendered from the real 3D scene at 1380 × 900, the composition's shape, and sit on either theme.
+  - Run `npm run stills` in `portfolio/`. It serves the dev-only `stills.html` with Vite and saves what that page draws in headless Edge on the GPU. Set `BROWSER_PATH` to use another Chromium browser.
+  - Re-run it whenever a project's screenshots, pair or finish change, then commit the files. `projectData.test.ts` fails if a project's still is missing.
 - **Background:** each project has its own faint animated scene behind the devices (`backdrops/`), in colours taken from its screenshot. Scenes and palettes live in `backdrops/projectBackdrops.ts`:
 
   | Project | Scene |
@@ -231,7 +242,7 @@ The Projects section is a pinned scroll through every project, engineering first
 - **Progress:** a segmented bar at the bottom of the stage, grouped Engineering / QA Engineering, with the current segment in cyan. Clicking a segment jumps to that project. It is a mouse shortcut, so it is `aria-hidden` and out of the tab order.
 - **View more:** a native `<dialog>` with the full description, the whole stack as tech badges, and the screenshots. It has no demo links.
 - **Reduced motion:** no intro, no lean, and instant screen and finish changes; jumps skip smooth scrolling. The backdrop shows each scene as a still, finished frame and switches without the cross-fade. The stage still pins.
-- **Screenshots:** WebP files in `public/projects/`, with desktop shots 1440px wide. A 16:10 capture (for example 1440×900) fills the laptop screen without any crop.
+- **Screenshots:** WebP files in `public/projects/`, with desktop shots 1440px wide. A 16:10 capture (for example 1440×900) fills the laptop and PC screens without any crop. Tablet shots are 4:3 in landscape (for example 1024×768).
 
 ### Chatbot (orb + holo terminal)
 The AI chat is a living orb in the bottom-right corner that opens a HUD-style terminal. The parts live in `src/components/chat/`, the orb's scene in `src/components/three/chatOrbScene.ts`, and `Chatbot.tsx` wires them together.

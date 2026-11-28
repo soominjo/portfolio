@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { featuredProjects } from '../../../../shared/data/projects'
 import type { DevicePair, Project, ProjectType } from '../../../../shared/types/project'
+import { stillPath } from '../../stills/stillSpec'
 import { pairHas } from '../three/devices/devicePairs'
 import { groupShowcase, orderForShowcase } from './showcaseOrder'
 
@@ -191,9 +192,15 @@ describe('project data', () => {
     expect(linked).toEqual(LIVE_URLS)
   })
 
-  it('points every screenshot at a file in public/', () => {
+  it('gives every project the still of its devices that `npm run stills` renders', () => {
+    for (const project of featuredProjects) {
+      expect(project.devicesImageUrl, project.id).toBe(stillPath(project.id))
+    }
+  })
+
+  it('points every screenshot and still at a file in public/', () => {
     const urls = featuredProjects
-      .flatMap((p) => [p.imageUrl, p.tabletImageUrl, p.mobileImageUrl])
+      .flatMap((p) => [p.imageUrl, p.tabletImageUrl, p.mobileImageUrl, p.devicesImageUrl])
       .filter((url) => url !== undefined)
     expect(urls.length).toBeGreaterThan(featuredProjects.length)
     for (const url of urls) {

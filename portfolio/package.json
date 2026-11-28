@@ -11,7 +11,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "coverage": "vitest run --coverage"
+    "coverage": "vitest run --coverage",
+    "stills": "node scripts/render-device-stills.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

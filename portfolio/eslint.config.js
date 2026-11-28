@@ -24,4 +24,11 @@ export default defineConfig([
       globals: globals.browser,
     },
   },
+  {
+    // Node commands such as `npm run stills`.
+    files: ['scripts/**/*.ts'],
+    languageOptions: {
+      globals: globals.node,
+    },
+  },
 ])
