@@ -23,7 +23,9 @@
 - Colours: Next pill `#22d3ee` / text `#04121a` (dark), `#0e7490` / white (light); dots past `#6366f1`, upcoming `#64748b`, current `#22d3ee` (dark) / `#0891b2` (light); focus ring 2px, `#f8fafc` (dark) / `#0f172a` (light), offset 3px.
 - Zigzag numbers: desktop `5fr / 7fr`, gap 56px, column up to 1240px; tablet devices 90% wide, alternating; rows fade up 28px over 0.7s, none with reduced motion.
 - Short screens in the deck: under 620px tall the media box may shrink to 120px and the stack keeps to one row (QA chips: two, then "+N more"); under 520px tall the media box hides, and from 560px wide the text takes the two-column arrangement; anything still too tall scrolls inside the slide's text block.
-- Open questions (spec, "Open questions for the user"): mirroring on odd zigzag rows is Task 5b, done only if the user says yes; the zigzag cell's height is one value, `ZIGZAG_CELL_ASPECT` (start `'16 / 10'`), settled with the user on screenshots before QA (Task 11).
+- Open questions (spec, "Open questions for the user"), as Master answered them on 2026-11-29 while the asks stay open for the user. If the user answers differently on the page, follow the user and tell Master.
+  - Mirroring on odd zigzag rows: in, as Task 5b.
+  - The zigzag cell's height: one value, `ZIGZAG_CELL_ASPECT` (start `'16 / 10'`). Before QA, send Master screenshots of the live row (Task 11, Step 3b).
 - No new dependencies. Coverage stays ≥ 80% (lines, functions, branches, statements). Frame time no worse than main, measured back to back.
 - Run Vitest from PowerShell (`C:\...` path), never from Bash. Commit messages: conventional title, then one line per file saying why; no AI credit lines.
 
@@ -283,7 +285,7 @@ it('resizes the scene when its container resizes', () => { /* stub ResizeObserve
 
 ---
 
-### Task 5b (only if the user answers yes to mirroring): Mirrored pairs on odd zigzag rows
+### Task 5b: Mirrored pairs on odd zigzag rows (in: Master's answer to ask n3, 2026-11-29; skip only if the user answers "Keep one orientation")
 
 **Files:**
 - Modify (device-pairs code, merged by now): `portfolio/src/components/three/devices/deviceTypes.ts`, `pairLayout.ts`, `deviceRig.ts`, `deviceMotion.ts`, `portfolio/src/stills/stillSpec.ts`, `portfolio/src/stills/main.ts`, `portfolio/src/components/projects/deviceSlides.ts`
@@ -488,10 +490,10 @@ Expected: all pass, with no reference to the deleted modules.
   - reduced motion (jumps);
   - with `--disable-webgl` (stills everywhere, no canvas).
 - [ ] **Step 3: Frame time**, main and the branch built and measured back to back with Agent 2's harness (3 runs, 1440x900 and 390x844@3). Expected: p95 and the worst frame no worse than main's on the same run; trace one project switch and count `Decode Image` events.
-- [ ] **Step 3b: Settle the backdrop question with the user** (unless they already chose "accept a glow")
-  - Record screenshots of the live zigzag row at 1440x900 and 768x1024, both themes, with `flow result --shot`.
-  - Then `flow ask projects-layout "Does the live row show enough of its backdrop scene?" --why "<one line>" --yes "Keep the rows as they are" --no "Make the device boxes taller" --by "Agent 3"`, and stop.
-  - If the answer is No, raise `ZIGZAG_CELL_ASPECT`, re-run Steps 1–3, and commit.
+- [ ] **Step 3b: Settle the backdrop question** (Master's answer to ask n4; skip if the user already answered on the page)
+  - Record screenshots of the live zigzag row's scene at 1440x900 and 768x1024, in dark and light, with `flow result --shot`.
+  - Send them to Master, who puts them to the user. Stop until the answer comes back: taller rows, rows as they are, or a plain glow.
+  - For taller rows, raise `ZIGZAG_CELL_ASPECT`. For a plain glow, leave `ProjectBackdrop` out of `LiveStage`. Then re-run Steps 1–3 and commit.
 - [ ] **Step 4: Record the flow output:**
   - after shots (`flow result --shot`, one per size and theme);
   - `flow change`;

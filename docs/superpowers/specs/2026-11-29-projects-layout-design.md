@@ -180,7 +180,11 @@ The pinned stage and its scroll steps (`ScrollSteps`, `showcaseGeometry.ts`), th
 
 ## Open questions for the user
 
-A builder check (a fresh reader of this document) raised two questions that change what gets built. Both go to the user as flow asks. The plan carries each answer as a switch, so the build can start either way.
+A builder check (a fresh reader of this document) raised two questions that change what gets built. Both went to the user as flow asks (n3, n4). The plan carries each answer as a switch, so the build can start either way.
+
+**Master's answers, 2026-11-29**, while the asks stay open for the user. A different answer from the user wins.
+- n3: mirror, as in mockup A (plan Task 5b).
+- n4: build at A's proportions, with the cell height as one value. Before QA, send Master screenshots of the live row's scene at 1440 and 768, dark and light. The user's answer then decides between taller rows, rows as they are, and a plain glow.
 
 1. **Mirror the pair on every second zigzag row?**
    - In the approved A mockup, rows with the devices on the left also mirror the pair. The phone or tablet then stands on the outer edge, away from the text (row 02 in `shots/a-desktop-dark.png`).
