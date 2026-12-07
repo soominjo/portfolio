@@ -7,6 +7,12 @@
    get the phone menu instead, as on hamishw.com. */
 @custom-variant desk (@media (min-width: 48rem) and (min-height: 43rem));
 
+/* "tab" (720px): from here Featured Projects is the zigzag list; below it,
+   the phone swipe deck. The iPad mini held upright (744px) gets the list. */
+@theme {
+  --breakpoint-tab: 45rem;
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;

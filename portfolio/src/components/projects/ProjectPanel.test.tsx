@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { metaLine, titleSizeClass } from './panelText'
 import { ProjectPanel } from './ProjectPanel'
@@ -128,6 +128,65 @@ describe('ProjectPanel', () => {
     const heading = screen.getByRole('heading', { level: 3 })
     expect(heading.className).toContain(titleSizeClass('Flinki', 'compact'))
     expect(heading.className).not.toContain(titleSizeClass('Flinki', 'regular'))
+  })
+})
+
+describe('ProjectPanel layouts', () => {
+  const SEVEN_LOGOS = { ...ENGINEERING_PROJECT, techStack: ['Flutter', 'Dart', 'React', 'Node.js', 'TypeScript', 'Mapbox', 'Firebase'] }
+
+  function renderLayout(layout: 'row' | 'wide' | 'slide', project = ENGINEERING_PROJECT, extra: { maxChips?: number } = {}) {
+    const onOpenDetails = vi.fn()
+    render(<ProjectPanel project={project} index={2} total={11} layout={layout} onOpenDetails={onOpenDetails} {...extra} />)
+    return { onOpenDetails }
+  }
+
+  it('shows the category on the index line only in the slide layout', () => {
+    renderLayout('slide', QA_PROJECT)
+    expect(screen.getByText('· QA Engineering')).toBeInTheDocument()
+  })
+
+  it('leaves the category off the index line in the row layout', () => {
+    renderLayout('row', QA_PROJECT)
+    expect(screen.queryByText('· QA Engineering')).toBeNull()
+    expect(screen.getByText('03')).toBeInTheDocument()
+  })
+
+  it('puts the stack and buttons in a second column in the wide layout', () => {
+    renderLayout('wide')
+    const second = document.querySelector('[data-column="2"]') as HTMLElement
+    expect(within(second).getByRole('list', { name: 'Tech stack' })).toBeInTheDocument()
+    expect(within(second).getByRole('button', { name: 'View more about Flinki' })).toBeInTheDocument()
+    expect(within(document.querySelector('[data-column="1"]') as HTMLElement).getByRole('heading', { level: 3 })).toBeInTheDocument()
+  })
+
+  it('shows at most five logos in the slide layout', () => {
+    renderLayout('slide', SEVEN_LOGOS)
+    expect(screen.getAllByRole('img')).toHaveLength(5)
+    expect(screen.getByText('+2 more')).toBeInTheDocument()
+  })
+
+  it('caps QA chips when asked to', () => {
+    renderLayout('slide', QA_PROJECT, { maxChips: 1 })
+    expect(screen.getByText('+1 more')).toBeInTheDocument()
+  })
+
+  it('sizes the title for phones in the slide layout', () => {
+    renderLayout('slide')
+    expect(screen.getByRole('heading', { level: 3 }).className).toContain(titleSizeClass('Flinki', 'slide'))
+  })
+
+  it('is never hidden in the new layouts', () => {
+    renderLayout('row')
+    const article = screen.getByRole('article')
+    expect(article).not.toHaveAttribute('aria-hidden')
+    expect(article.className).not.toMatch(/\bopacity-0\b/)
+    expect(article.className).not.toMatch(/pointer-events-none/)
+  })
+
+  it('opens the details for its project', () => {
+    const { onOpenDetails } = renderLayout('wide')
+    fireEvent.click(screen.getByRole('button', { name: 'View more about Flinki' }))
+    expect(onOpenDetails).toHaveBeenCalledWith(ENGINEERING_PROJECT)
   })
 })
 

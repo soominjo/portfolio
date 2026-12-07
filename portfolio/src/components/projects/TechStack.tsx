@@ -41,6 +41,10 @@ interface TechStackProps {
    * before it can reappear stale.
    */
   readonly visible?: boolean
+  /** Most logo tiles before "+N more" (phones show fewer). */
+  readonly maxIcons?: number
+  /** Most chips before "+N more" (short screens keep chips to one row). */
+  readonly maxChips?: number
 }
 
 /**
@@ -49,7 +53,7 @@ interface TechStackProps {
  * as in the About tech stack, a logo shows its name and "+N more" lists the
  * rest.
  */
-export function TechStack({ items, variant, visible = true }: TechStackProps) {
+export function TechStack({ items, variant, visible = true, maxIcons = MAX_ICONS, maxChips = MAX_CHIPS }: TechStackProps) {
   const activity = useActiveSkill()
   const { clear } = activity
 
@@ -57,7 +61,7 @@ export function TechStack({ items, variant, visible = true }: TechStackProps) {
     if (!visible) clear()
   }, [visible, clear])
 
-  const limit = variant === 'icons' ? MAX_ICONS : MAX_CHIPS
+  const limit = variant === 'icons' ? maxIcons : maxChips
   const shown = items.slice(0, limit)
   const rest = items.slice(limit)
 
