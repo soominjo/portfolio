@@ -1,7 +1,9 @@
 import type { Project } from '../types/project'
 
-// Listed in showcase order: engineering first, then QA. `order` sorts within
-// each category. Neighbouring projects never share a device pair or a finish.
+// Grouped by category, engineering first, then QA; `order` sorts within each
+// category (the resume and the chat use it). The showcase takes its own order
+// from showcase.ts, and its device finishes follow that order, so neighbours
+// there never share a device pair or a finish.
 // Commission, Leads and TMS have no live site to capture a tablet screenshot
 // from, so their tablets show a crop of the desktop shot (the user's call).
 export const featuredProjects: Project[] = [
@@ -21,7 +23,6 @@ export const featuredProjects: Project[] = [
     mobileImageUrl: '/projects/flinki-mobile.webp',
     devices: 'laptop+phone',
     devicesImageUrl: '/projects/devices/flinki.webp',
-    deviceFinish: 'silver',
     order: 1,
     isFeatured: true,
   },
@@ -38,7 +39,6 @@ export const featuredProjects: Project[] = [
     imageUrl: '/projects/commission-monitoring-system.webp',
     devices: 'laptop+tablet',
     devicesImageUrl: '/projects/devices/commission-monitoring-system.webp',
-    deviceFinish: 'black',
     order: 2,
     isFeatured: true,
   },
@@ -59,7 +59,6 @@ export const featuredProjects: Project[] = [
     mobileImageUrl: '/projects/unwnd-cafe-mobile.webp',
     devices: 'tablet+phone',
     devicesImageUrl: '/projects/devices/unwnd-cafe.webp',
-    deviceFinish: 'white',
     order: 3,
     isFeatured: true,
   },
@@ -76,7 +75,6 @@ export const featuredProjects: Project[] = [
     imageUrl: '/projects/leads-management-system.webp',
     devices: 'laptop+tablet',
     devicesImageUrl: '/projects/devices/leads-management-system.webp',
-    deviceFinish: 'silver',
     order: 4,
     isFeatured: true,
   },
@@ -95,7 +93,6 @@ export const featuredProjects: Project[] = [
     mobileImageUrl: '/projects/maneho-ai-mobile.webp',
     devices: 'pc+phone',
     devicesImageUrl: '/projects/devices/maneho-ai.webp',
-    deviceFinish: 'black',
     order: 5,
     isFeatured: true,
   },
@@ -115,7 +112,6 @@ export const featuredProjects: Project[] = [
     mobileImageUrl: '/projects/flux-fitness-tracker-mobile.webp',
     devices: 'tablet+phone',
     devicesImageUrl: '/projects/devices/flux-fitness-tracker.webp',
-    deviceFinish: 'white',
     order: 6,
     isFeatured: true,
   },
@@ -137,7 +133,6 @@ export const featuredProjects: Project[] = [
     mobileImageUrl: '/projects/cadpractice-mobile.webp',
     devices: 'laptop+phone',
     devicesImageUrl: '/projects/devices/cadpractice.webp',
-    deviceFinish: 'silver',
     order: 1,
     isFeatured: true,
   },
@@ -157,7 +152,6 @@ export const featuredProjects: Project[] = [
     mobileImageUrl: '/projects/switchboard-mobile.webp',
     devices: 'pc+phone',
     devicesImageUrl: '/projects/devices/switchboard.webp',
-    deviceFinish: 'black',
     order: 2,
     isFeatured: true,
   },
@@ -174,7 +168,6 @@ export const featuredProjects: Project[] = [
     imageUrl: '/projects/tms.webp',
     devices: 'laptop+tablet',
     devicesImageUrl: '/projects/devices/tms.webp',
-    deviceFinish: 'white',
     order: 3,
     isFeatured: true,
   },
@@ -194,7 +187,6 @@ export const featuredProjects: Project[] = [
     mobileImageUrl: '/projects/mythica-mobile.webp',
     devices: 'tablet+phone',
     devicesImageUrl: '/projects/devices/mythica.webp',
-    deviceFinish: 'silver',
     order: 4,
     isFeatured: true,
   },
@@ -213,7 +205,6 @@ export const featuredProjects: Project[] = [
     mobileImageUrl: '/projects/reviva-mobile.webp',
     devices: 'pc+phone',
     devicesImageUrl: '/projects/devices/reviva.webp',
-    deviceFinish: 'black',
     order: 5,
     isFeatured: true,
   },

@@ -40,7 +40,6 @@ export interface Project {
   devices: DevicePair
   /** A still image of the project on its two devices, for when 3D can't run. */
   devicesImageUrl?: string
-  deviceFinish: DeviceFinish
   order: number
   isFeatured: boolean
 }

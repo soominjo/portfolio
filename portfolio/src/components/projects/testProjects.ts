@@ -14,7 +14,6 @@ export const ENGINEERING_PROJECT: Project = {
   imageUrl: '/projects/flinki.webp',
   mobileImageUrl: '/projects/flinki-mobile.webp',
   devices: 'laptop+phone',
-  deviceFinish: 'silver',
   order: 1,
   isFeatured: true,
 }
@@ -30,7 +29,6 @@ export const QA_PROJECT: Project = {
   type: 'personal',
   imageUrl: '/projects/reviva.webp',
   devices: 'pc+phone',
-  deviceFinish: 'black',
   order: 5,
   isFeatured: true,
 }
