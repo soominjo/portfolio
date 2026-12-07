@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { DeviceSlide } from '../three/devices/deviceTypes'
 import { ScreenshotFallback } from './ScreenshotFallback'
@@ -19,6 +19,21 @@ describe('ScreenshotFallback', () => {
   it("shows the still of the project's two devices when the 3D devices cannot", () => {
     render(<ScreenshotFallback slide={SLIDE} />)
     expect(screen.getByAltText('Flinki on a laptop and a phone')).toHaveAttribute('src', '/projects/devices/flinki.webp')
+  })
+
+  it('loads the still lazily, sized so nothing shifts when it arrives', () => {
+    render(<ScreenshotFallback slide={SLIDE} />)
+    const still = screen.getByAltText('Flinki on a laptop and a phone')
+    expect(still).toHaveAttribute('loading', 'lazy')
+    expect(still).toHaveAttribute('decoding', 'async')
+    expect(still).toHaveAttribute('width', '1380')
+    expect(still).toHaveAttribute('height', '900')
+  })
+
+  it('falls back to the desktop screenshot when the still fails to load', () => {
+    render(<ScreenshotFallback slide={SLIDE} />)
+    fireEvent.error(screen.getByAltText('Flinki on a laptop and a phone'))
+    expect(screen.getByAltText('Flinki on desktop')).toHaveAttribute('src', '/projects/flinki.webp')
   })
 
   it('names the devices of every pair in the alt text', () => {
