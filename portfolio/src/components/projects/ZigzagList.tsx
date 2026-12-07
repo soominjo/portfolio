@@ -1,11 +1,12 @@
 import { MotionConfig, motion } from 'framer-motion'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { DeviceCell } from './DeviceCell'
 import { LiveStage } from './LiveStage'
 import { ProjectPanel } from './ProjectPanel'
 import type { ShowcaseLayoutProps } from './showcaseTypes'
 import { useActiveRow } from './useActiveStep'
+import { useCellRefs } from './useCellRefs'
 
 /** Tailwind's `lg`: from here text and devices sit side by side; below it, devices on top. */
 export const DESKTOP_ROWS_QUERY = '(min-width: 64rem)'
@@ -19,19 +20,6 @@ export const ZIGZAG_CELL_ASPECT = '1 / 1'
 
 const EASE = [0.22, 1, 0.36, 1] as const
 const ROW_PREFIX = 'project-row-'
-
-function useCellRefs(count: number) {
-  const [cells, setCells] = useState<readonly (HTMLElement | null)[]>(() => Array.from({ length: count }, () => null))
-  // One stable callback per row, so React calls each only on mount and unmount.
-  const refs = useMemo(
-    () =>
-      Array.from({ length: count }, (_, index) => (element: HTMLElement | null) => {
-        setCells((current) => (current[index] === element ? current : current.map((cell, i) => (i === index ? element : cell))))
-      }),
-    [count],
-  )
-  return { cells, refs }
-}
 
 /**
  * Featured Projects from 720px: every project in one list, text and devices
