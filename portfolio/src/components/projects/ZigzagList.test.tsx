@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Project } from '../../../../shared/types/project'
-import { intersection } from '../../test/controls'
+import { intersection, reducedMotion } from '../../test/controls'
 import type { DeviceSlide } from '../three/devices/deviceTypes'
 import { toDeviceSlide } from './deviceSlides'
 import { ENGINEERING_PROJECT, QA_PROJECT, mockMediaQueries } from './testProjects'
@@ -105,6 +105,21 @@ describe('ZigzagList', () => {
     renderList()
     expect(within(row('flinki')).getByAltText('Flinki on a laptop and a phone')).toHaveAttribute('src', '/projects/devices/flinki.webp')
     expect(within(row('switchboard')).getByAltText('Switchboard on a desktop and a phone')).toHaveAttribute('src', '/projects/devices/switchboard-mirrored.webp')
+  })
+
+  // framer's reducedMotion="user" drops the rise but keeps the fade; rows must appear at once.
+  it('shows rows at once under reduced motion, with no fade', () => {
+    reducedMotion.value = true
+    renderList()
+    for (const item of screen.getAllByRole('listitem').filter((li) => li.id.startsWith('project-row-'))) {
+      expect(item.style.opacity).not.toBe('0')
+    }
+  })
+
+  it('fades rows up otherwise', () => {
+    renderList()
+    const first = screen.getAllByRole('listitem').find((li) => li.id.startsWith('project-row-')) as HTMLElement
+    expect(first.style.opacity).toBe('0')
   })
 
   it('keeps every project reachable by keyboard in reading order', () => {

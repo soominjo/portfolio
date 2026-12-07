@@ -1,4 +1,4 @@
-import { MotionConfig, motion } from 'framer-motion'
+import { MotionConfig, motion, useReducedMotion } from 'framer-motion'
 import { useEffect, useMemo, useRef } from 'react'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { DeviceCell } from './DeviceCell'
@@ -33,6 +33,8 @@ export function ZigzagList({ projects, slides, theme, startIndex, onActiveChange
   const active = useActiveRow(rowIds)
   const { cells, refs } = useCellRefs(projects.length)
   const started = useRef(false)
+  // MotionConfig's reducedMotion="user" drops the rise but keeps the fade; rows appear at once instead.
+  const reduceMotion = useReducedMotion() ?? false
 
   useEffect(() => {
     if (active !== null) onActiveChange(active)
@@ -61,7 +63,7 @@ export function ZigzagList({ projects, slides, theme, startIndex, onActiveChange
                 key={project.id}
                 id={rowIds[index]}
                 data-text-side={flip ? 'right' : 'left'}
-                initial={{ opacity: 0, y: 28 }}
+                initial={reduceMotion ? false : { opacity: 0, y: 28 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.15 }}
                 transition={{ duration: 0.7, ease: EASE }}
