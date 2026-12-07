@@ -66,6 +66,34 @@ const DEVICE_PAIRS: Readonly<Record<string, DevicePair>> = {
   reviva: 'pc+phone',
 }
 
+// Phone and tablet screenshots taken from the live sites (project-screens,
+// 2026-11-28): phones at 351 x 752, tablets at 1440 x 1080. Flux waits for the
+// user's own shots from inside the app, so it has none yet.
+const PHONE_SHOTS: Readonly<Record<string, string>> = {
+  flinki: '/projects/flinki-mobile.webp',
+  'unwnd-cafe': '/projects/unwnd-cafe-mobile.webp',
+  'maneho-ai': '/projects/maneho-ai-mobile.webp',
+  cadpractice: '/projects/cadpractice-mobile.webp',
+  switchboard: '/projects/switchboard-mobile.webp',
+  mythica: '/projects/mythica-mobile.webp',
+  reviva: '/projects/reviva-mobile.webp',
+}
+
+const TABLET_SHOTS: Readonly<Record<string, string>> = {
+  'unwnd-cafe': '/projects/unwnd-cafe-tablet.webp',
+  mythica: '/projects/mythica-tablet.webp',
+}
+
+// Which part of each wide desktop shot the screens keep; the rest use the
+// default centre. CADpractice moved to 0 and Reviva to the centre when their
+// desktop shots were retaken on 2026-11-29: CADpractice's new headline starts
+// further left, and Reviva's redesign is centred.
+const SCREEN_FOCUS: Readonly<Record<string, number>> = {
+  'unwnd-cafe': 0,
+  cadpractice: 0,
+  switchboard: 0.3,
+}
+
 type FixtureFields = Partial<Project> & Pick<Project, 'id' | 'category' | 'order'>
 
 function fixture(fields: FixtureFields): Project {
@@ -165,6 +193,21 @@ describe('project data', () => {
       expect(focus, project.id).toBeGreaterThanOrEqual(0)
       expect(focus, project.id).toBeLessThanOrEqual(1)
     }
+  })
+
+  it('sets the crop focus the screenshots were checked with', () => {
+    const focused = featuredProjects.filter((p) => p.screenFocusX !== undefined).map((p) => [p.id, p.screenFocusX])
+    expect(Object.fromEntries(focused)).toEqual(SCREEN_FOCUS)
+  })
+
+  it('shows each phone the screenshot taken for it', () => {
+    const phones = featuredProjects.filter((p) => p.mobileImageUrl).map((p) => [p.id, p.mobileImageUrl])
+    expect(Object.fromEntries(phones)).toEqual(PHONE_SHOTS)
+  })
+
+  it('shows each tablet the screenshot taken for it', () => {
+    const tablets = featuredProjects.filter((p) => p.tabletImageUrl).map((p) => [p.id, p.tabletImageUrl])
+    expect(Object.fromEntries(tablets)).toEqual(TABLET_SHOTS)
   })
 
   it('gives phone screenshots only to projects with a phone', () => {

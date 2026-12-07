@@ -252,7 +252,10 @@ The Projects section is a pinned scroll through every project, engineering first
 - **Progress:** a segmented bar at the bottom of the stage, grouped Engineering / QA Engineering, with the current segment in cyan. Clicking a segment jumps to that project. It is a mouse shortcut, so it is `aria-hidden` and out of the tab order.
 - **View more:** a native `<dialog>` with the full description, the whole stack as tech badges, and the screenshots. It has no demo links.
 - **Reduced motion:** no intro, no lean, and instant screen and finish changes; jumps skip smooth scrolling. The backdrop shows each scene as a still, finished frame and switches without the cross-fade. The stage still pins.
-- **Screenshots:** WebP files in `public/projects/`, with desktop shots 1440px wide. A 16:10 capture (for example 1440×900) fills the laptop and PC screens without any crop. Tablet shots are 4:3 in landscape (for example 1024×768).
+- **Screenshots:** WebP files in `public/projects/`, with desktop shots 1440px wide. A 16:10 capture (for example 1440×900) fills the laptop and PC screens without any crop.
+  - **Phone shots** (`<id>-mobile.webp`) are 351×752, the phone screen's shape: the top of the page in a 390×844 phone viewport, scaled down.
+  - **Tablet shots** (`<id>-tablet.webp`) are 1440×1080, 4:3 in landscape: a 1080×810 tablet viewport at 4/3.
+  - After changing any of them, check `screenFocusX` against the new shot, then re-run `npm run stills`.
 
 ### Chatbot (orb + holo terminal)
 The AI chat is a living orb in the bottom-right corner that opens a HUD-style terminal. The parts live in `src/components/chat/`, the orb's scene in `src/components/three/chatOrbScene.ts`, and `Chatbot.tsx` wires them together.
