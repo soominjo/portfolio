@@ -34,7 +34,7 @@ vi.mock('./backdrops/ProjectBackdrop', () => ({
   },
 }))
 
-const CMS: Project = { ...ENGINEERING_PROJECT, id: 'cms', title: 'Commission Monitoring System', devices: 'laptop+tablet', order: 2 }
+const CMS: Project = { ...ENGINEERING_PROJECT, id: 'commission-monitoring-system', title: 'Commission Monitoring System', devices: 'laptop+tablet', order: 2 }
 const TMS: Project = { ...QA_PROJECT, id: 'tms', title: 'Talent Management System', order: 3 }
 const MYTHICA: Project = { ...QA_PROJECT, id: 'mythica', title: 'Mythica', order: 4 }
 // Deliberately shuffled: the showcase orders them itself.
@@ -161,14 +161,14 @@ describe('ProjectShowcase', () => {
   it('hands the device stage one slide per project', async () => {
     render(<ProjectShowcase projects={PROJECTS} />)
     await screen.findByTestId('device-stage')
-    expect(stage.props?.slides.map((slide) => slide.id)).toEqual(['flinki', 'cms', 'tms', 'mythica', 'reviva'])
-    expect(stage.props?.slides.find((slide) => slide.id === 'cms')?.devices).toBe('laptop+tablet')
+    expect(stage.props?.slides.map((slide) => slide.id)).toEqual(['flinki', 'commission-monitoring-system', 'tms', 'mythica', 'reviva'])
+    expect(stage.props?.slides.find((slide) => slide.id === 'commission-monitoring-system')?.devices).toBe('laptop+tablet')
     expect(stage.props?.activeIndex).toBe(0)
   })
 
   it('keeps one scroll step per project for the stage to pin across', () => {
     render(<ProjectShowcase projects={PROJECTS} />)
-    const steps = ['flinki', 'cms', 'tms', 'mythica', 'reviva'].map((id) => document.getElementById(`project-step-${id}`))
+    const steps = ['flinki', 'commission-monitoring-system', 'tms', 'mythica', 'reviva'].map((id) => document.getElementById(`project-step-${id}`))
     expect(steps.every((step) => step !== null)).toBe(true)
   })
 })

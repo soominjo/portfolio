@@ -1,24 +1,28 @@
 import { describe, expect, it } from 'vitest'
 import { featuredProjects } from '../../../../shared/data/projects'
-import type { DevicePair, Project, ProjectType } from '../../../../shared/types/project'
+import type { DevicePair, ProjectType } from '../../../../shared/types/project'
 import { stillPath } from '../../stills/stillSpec'
 import { pairHas } from '../three/devices/devicePairs'
-import { groupShowcase, orderForShowcase } from './showcaseOrder'
+import { NEXT_LABELS, SHOWCASE_ORDER } from '../../../../shared/data/showcase'
+import { orderForShowcase } from './showcaseOrder'
 
-// The order the user asked for on 2026-11-10.
+// The order the user chose on 2026-11-28 (approved 2026-11-29): one list, 01 to 11.
 const SHOWCASE_IDS = [
   'flinki',
+  'switchboard',
+  'cadpractice',
   'commission-monitoring-system',
   'unwnd-cafe',
   'leads-management-system',
   'maneho-ai',
   'flux-fitness-tracker',
-  'cadpractice',
-  'switchboard',
   'tms',
   'mythica',
   'reviva',
 ]
+
+// Longest title, in characters, that still fits the Next pill on one line.
+const NEXT_LABEL_MAX = 18
 
 // The live sites the user listed on 2026-11-15. CMS and Leads have none, and
 // TMS sits behind a company login, so it has none either.
@@ -97,23 +101,6 @@ const SCREEN_FOCUS: Readonly<Record<string, number>> = {
   switchboard: 0.3,
 }
 
-type FixtureFields = Partial<Project> & Pick<Project, 'id' | 'category' | 'order'>
-
-function fixture(fields: FixtureFields): Project {
-  return {
-    title: fields.id,
-    tagline: 'A tagline long enough to pass.',
-    purpose: 'Purpose.',
-    techStack: [],
-    role: 'Developer',
-    type: 'personal',
-    devices: 'laptop+phone',
-    deviceFinish: 'silver',
-    isFeatured: true,
-    ...fields,
-  }
-}
-
 // A lazy glob lists the images under public/ without importing any of them.
 // (node:fs would fail the app type-check, which covers test files too.)
 const PUBLIC_FILES = new Set(Object.keys(import.meta.glob('/public/**/*.{webp,png,jpg,jpeg}')))
@@ -122,48 +109,26 @@ function publicFileExists(url: string): boolean {
   return PUBLIC_FILES.has(`/public${url}`)
 }
 
-describe('orderForShowcase', () => {
-  const shuffled = [
-    fixture({ id: 'q2', category: 'qa', order: 2 }),
-    fixture({ id: 'e2', category: 'engineering', order: 2 }),
-    fixture({ id: 'q1', category: 'qa', order: 1 }),
-    fixture({ id: 'e1', category: 'engineering', order: 1 }),
-  ]
-
-  it('puts engineering before QA and sorts each by order', () => {
-    expect(orderForShowcase(shuffled).map((p) => p.id)).toEqual(['e1', 'e2', 'q1', 'q2'])
-  })
-
-  it('leaves the array it is given untouched', () => {
-    orderForShowcase(shuffled)
-    expect(shuffled.map((p) => p.id)).toEqual(['q2', 'e2', 'q1', 'e1'])
-  })
-})
-
-describe('groupShowcase', () => {
-  it('reports where each category starts and ends', () => {
-    const ordered = [
-      fixture({ id: 'e1', category: 'engineering', order: 1 }),
-      fixture({ id: 'e2', category: 'engineering', order: 2 }),
-      fixture({ id: 'q1', category: 'qa', order: 1 }),
-    ]
-    expect(groupShowcase(ordered)).toEqual([
-      { category: 'engineering', label: 'Engineering', start: 0, end: 2 },
-      { category: 'qa', label: 'QA Engineering', start: 2, end: 3 },
-    ])
-  })
-
-  it('leaves out a category with no projects', () => {
-    const ordered = [fixture({ id: 'q1', category: 'qa', order: 1 })]
-    expect(groupShowcase(ordered)).toEqual([{ category: 'qa', label: 'QA Engineering', start: 0, end: 1 }])
-  })
-})
-
 describe('project data', () => {
   const ordered = orderForShowcase(featuredProjects)
+  const featuredIds = featuredProjects.map((p) => p.id)
 
   it('follows the agreed showcase order', () => {
     expect(ordered.map((p) => p.id)).toEqual(SHOWCASE_IDS)
+  })
+
+  it('lists every featured project in the showcase order once, and nothing else', () => {
+    expect([...SHOWCASE_ORDER].sort()).toEqual([...featuredIds].sort())
+    expect(new Set(SHOWCASE_ORDER).size).toBe(SHOWCASE_ORDER.length)
+  })
+
+  it('gives every long title a short name for the Next button', () => {
+    const missing = featuredProjects.filter((p) => p.title.length > NEXT_LABEL_MAX && !NEXT_LABELS[p.id]).map((p) => p.id)
+    expect(missing).toEqual([])
+  })
+
+  it('keeps short names to featured projects', () => {
+    for (const id of Object.keys(NEXT_LABELS)) expect(featuredIds, id).toContain(id)
   })
 
   it('gives every project a one-line tagline', () => {
@@ -181,12 +146,6 @@ describe('project data', () => {
   it('never puts the same device pair on neighbouring projects', () => {
     ordered.slice(1).forEach((project, i) => {
       expect(project.devices, project.id).not.toBe(ordered[i].devices)
-    })
-  })
-
-  it('never puts the same finish on neighbouring projects', () => {
-    ordered.slice(1).forEach((project, i) => {
-      expect(project.deviceFinish, project.id).not.toBe(ordered[i].deviceFinish)
     })
   })
 

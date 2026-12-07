@@ -3,6 +3,7 @@
 // back as a WebP data URL. scripts/render-device-stills.ts saves the files.
 import { featuredProjects } from '../../../shared/data/projects'
 import { toDeviceSlide } from '../components/projects/deviceSlides'
+import { orderForShowcase } from '../components/projects/showcaseOrder'
 import { createDeviceScene } from '../components/three/devices/deviceScene'
 import { STILL_QUALITY, STILL_SIZE, stillPath, stillProblems } from './stillSpec'
 
@@ -33,7 +34,8 @@ if (!scene) throw new Error('WebGL is unavailable here, so the stills cannot be 
 scene.resize(STILL_SIZE.width, STILL_SIZE.height)
 scene.playIntro({ immediate: true })
 
-const projects = featuredProjects.filter((project) => project.isFeatured)
+// In showcase order, because a project's finish follows its place in the showcase.
+const projects = orderForShowcase(featuredProjects.filter((project) => project.isFeatured))
 // The placeholder phone screens draw text in these. Canvas text alone never
 // makes the browser fetch a font, so they are loaded before the first still.
 const PLACEHOLDER_FONTS = [
@@ -65,7 +67,7 @@ window.deviceStills = {
     const project = projects.find((candidate) => candidate.id === projectId)
     if (!project) throw new Error(`No featured project "${projectId}".`)
     const fontsLoaded = await loadFonts()
-    scene.setSlide(toDeviceSlide(project), { immediate: true })
+    scene.setSlide(toDeviceSlide(project, projects.indexOf(project)), { immediate: true })
     const problems = stillProblems(project.id, await scene.screensReady(), fontsLoaded)
     if (problems.length > 0) throw new Error(problems.join('\n'))
     scene.update(performance.now())
