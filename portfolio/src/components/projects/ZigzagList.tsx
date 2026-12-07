@@ -12,11 +12,11 @@ import { useCellRefs } from './useCellRefs'
 export const DESKTOP_ROWS_QUERY = '(min-width: 64rem)'
 
 /**
- * The device cell's shape, the one value to tune. The user asked for rows tall
- * enough to show each backdrop scene's figures, traces and labels, so it
- * starts square and comes down only as far as no scene clips.
+ * The device cell's shape. The user asked for rows tall enough to show each
+ * backdrop scene's figures, traces and labels: at 16 / 13 FLUX's heartbeat
+ * trace loses its peak at the cell's top, so 16 / 14 is as low as it goes.
  */
-export const ZIGZAG_CELL_ASPECT = '1 / 1'
+export const ZIGZAG_CELL_ASPECT = '16 / 14'
 
 const EASE = [0.22, 1, 0.36, 1] as const
 const ROW_PREFIX = 'project-row-'
