@@ -69,7 +69,7 @@ export function LiveStage({ container, target, slides, activeIndex, theme, hidde
       data-testid="live-stage"
       data-settled={placed}
       aria-hidden="true"
-      className={`pointer-events-none absolute z-[1] overflow-hidden transition-opacity duration-200 motion-reduce:transition-none ${showing ? 'opacity-100' : 'opacity-0'}`}
+      className={`pointer-events-none absolute z-[1] overflow-hidden rounded-2xl transition-opacity duration-200 motion-reduce:transition-none ${showing ? 'opacity-100' : 'opacity-0'}`}
       style={box ?? { left: 0, top: 0, width: 0, height: 0 }}
     >
       <DecorativeBoundary>

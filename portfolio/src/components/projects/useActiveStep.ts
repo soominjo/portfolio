@@ -42,3 +42,36 @@ export function useActiveStep(stepIds: readonly string[]): number {
 
   return active
 }
+
+/**
+ * Index of the row crossing the middle of the viewport, or null until one has
+ * crossed. Unlike useActiveStep it never guesses 0, so a page that opens partway
+ * down a list never shows the first row's state first. Keeps the last row once
+ * none crosses. Pass a stable array: a new one re-observes every row.
+ */
+export function useActiveRow(rowIds: readonly string[]): number | null {
+  const [active, setActive] = useState<number | null>(null)
+
+  useEffect(() => {
+    const crossing = new Set<number>()
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const index = rowIds.indexOf(entry.target.id)
+          if (index === -1) continue
+          if (entry.isIntersecting) crossing.add(index)
+          else crossing.delete(index)
+        }
+        if (crossing.size > 0) setActive((previous) => nextActiveStep(previous ?? 0, crossing))
+      },
+      { rootMargin: STEP_MIDLINE },
+    )
+    for (const id of rowIds) {
+      const row = document.getElementById(id)
+      if (row) observer.observe(row)
+    }
+    return () => observer.disconnect()
+  }, [rowIds])
+
+  return active
+}
