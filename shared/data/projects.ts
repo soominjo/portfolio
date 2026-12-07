@@ -202,9 +202,9 @@ export const featuredProjects: Project[] = [
     category: 'qa',
     type: 'external',
     liveUrl: 'https://reviva-dev-9b77d.web.app/',
-    tagline: 'A wellness platform supporting recovery and lifestyle improvement.',
+    tagline: 'A curated pre-loved fashion marketplace in Notting Hill.',
     purpose:
-      'A health and wellness platform designed to support recovery and lifestyle improvement. Conducted functional testing, regression testing, and end-to-end validation across core user flows and features.',
+      'A curated pre-loved fashion marketplace in Notting Hill, selling hand-checked second-hand clothing, bags and accessories, with a seller portal for the people who sell through it. Conducted functional testing, regression testing, and end-to-end validation across core user flows and features.',
     role: 'QA Engineer',
     techStack: ['Manual Testing', 'Functional Testing', 'Regression Testing', 'E2E Testing'],
     imageUrl: '/projects/reviva.webp',
