@@ -189,33 +189,65 @@ The "What I Work With" block in About. It has one row per category in `shared/da
   - Keyboard users can't hover, so the hint points them to the Text view.
 
 ### Projects Showcase (`src/components/projects/`)
-The Projects section is a pinned scroll through every project, engineering first, then QA. The order, taglines and device settings live in `shared/data/projects.ts`.
-- **Scroll:** a full-height stage (`sticky top-0 h-svh`) stays put while one invisible step per project scrolls behind it. Each step is 75svh, and the last is a full screen. The step crossing the middle of the viewport picks the project (`useActiveStep`, the same midline the nav uses). After the last step the stage scrolls away and Contact follows.
-- **Panel:** left of the devices from `lg`, below them on smaller screens. Top to bottom:
-  - an index line (`01 / 11`) after a gradient bar
-  - a `font-mono-label` meta line: who it was built for (`Internal System`, `External Project` or `Personal Project`), then the role, e.g. `External Project · Full-Stack Developer`
-  - the title in Syne; `titleSizeClass` steps long names down
+The Projects section shows every project as a zigzag list on desktop and tablet, and as a one-screen swipe deck on phones. `ProjectShowcase` renders one of the two, never both hidden by CSS: two would double the DOM, make screen readers read each project twice and need two 3D stages.
+- **Breakpoints:**
+  - **Under 720px wide** (`ZIGZAG_QUERY`, the `tab:` variant, `--breakpoint-tab: 45rem`): the swipe deck. Phones are at most about 430px wide upright, and foldables' inner screens read better one project at a time.
+  - **From 720px:** the zigzag list. The iPad mini held upright (744px) gets the tablet arrangement instead of a stretched phone deck, and phones held sideways (740 to 932px wide, 340 to 430px tall) suit rows that have no fixed height.
+  - **From 1024px** (`lg`, `DESKTOP_ROWS_QUERY`): the zigzag puts text and devices side by side. Below it, each row stacks.
+  - Crossing 720px keeps the project you were on (the new layout starts at it), and an open View more dialog stays open.
+- **Order:** `SHOWCASE_ORDER`, a list of ids in `shared/data/showcase.ts`; `orderForShowcase()` sorts by it, and a project the list leaves out goes last. Entries in `shared/data/projects.ts` are never moved for this; their `order` and `category` serve the résumé and the chat. `projectData.test.ts` fails if a featured project is missing from the list, listed twice, or an id names no project.
+- **Short names:** `NEXT_LABELS` in the same file (Commission → `CMS`, Leads → `LMS`, Talent Management → `TMS`, Flux Fitness Tracker → `Flux`). Only the Next pill uses them, and its accessible name adds the full title ("Next: CMS, Commission Monitoring System"). A featured title over 18 characters without a short name fails `projectData.test.ts`.
+- **Finishes follow the position:** `finishAt(position)` gives silver, black, white, silver, … down the order, so neighbours never share a finish. Pairs stay per project, and `projectData.test.ts` checks that no two neighbours in the order share a pair.
+- **Panel** (`ProjectPanel`), top to bottom:
+  - an index line (`01 / 11`) after a gradient bar; on phone slides it adds the category (`03 / 11 · QA Engineering`)
+  - a `font-mono-label` meta line: who it was built for (`Internal System`, `External Project` or `Personal Project`), then the role, e.g. `External Project · Full-Stack Developer`. Under 380px wide its letter spacing tightens so it stays on one line.
+  - the title in Syne; `titleSizeClass` steps long names down, with smaller sizes on phone slides and again on screens 700px tall or less
   - a one-line tagline
-  - the stack: up to six 40px logo tiles for engineering (marks via `getTechIcon()` and `readableOn()`, as in Tech Stack) or up to four chips for QA. The overflow becomes "+N more", and the hidden names stay in `sr-only` text. Logo tiles take Tech Stack's interaction (`useActiveSkill`, `SkillTooltip`): hover, or tap on touch, lifts the tile, tints it to `--mark`, fades the stack's other logos and names it in the decoder tooltip. "+N more" behaves like a Tech Stack text pill (cyan accent) and lists the hidden names in the same tooltip. Hiding a panel clears its highlight.
+  - the stack: up to six 40px logo tiles for engineering (five on phone slides; marks via `getTechIcon()` and `readableOn()`, as in Tech Stack) or up to four chips for QA. The overflow becomes "+N more", and the hidden names stay in `sr-only` text. Logo tiles take Tech Stack's interaction (`useActiveSkill`, `SkillTooltip`): hover, or tap on touch, lifts the tile, tints it to `--mark`, fades the stack's other logos and names it in the decoder tooltip. "+N more" behaves like a Tech Stack text pill (cyan accent) and lists the hidden names in the same tooltip. A slide leaving the screen clears its highlight.
   - a primary "View more →" button, plus an outlined "Visit site ↗" link (new tab) when the project has a public `liveUrl`
 
   QA taglines describe the product, not the testing ("A mythology magazine…"), since the meta line already says QA Engineer.
 
-  Every panel stays in the DOM and only the active one is visible. Keyboard focus on a hidden panel scrolls to its project.
-- **Devices:** each project stands on one pair of devices, set by `devices`: `laptop+phone`, `laptop+tablet`, `pc+phone` or `tablet+phone` (main device first). Neighbouring projects never share a pair. All four are modelled in code with three.js (`src/components/three/devices/`, lazy-loaded inside `DecorativeBoundary`) and share one set of materials:
+  Layouts: `row` beside the devices, `wide` under them in two columns (index, meta, title and tagline left; stack and buttons right), `slide` on the phone deck.
+- **Zigzag list** (`ZigzagList`): one `<ol>` ("Projects") of rows, each an `<article>` labelled by its title (row ids `project-row-<id>`). No Engineering/QA headings, since the order mixes the two.
+  - **Desktop (1024px and wider):** text and devices side by side, `5fr / 7fr`, 56px apart, in a column up to 1240px wide. Even positions put the text on the left, odd ones on the right.
+  - **Tablet (720 to 1023px):** the devices first at 90% of the width, aligned left and right in turn, then the panel in its `wide` layout. A hairline separates rows.
+  - **Device cell:** shaped by `ZIGZAG_CELL_ASPECT`, the one value to tune: tall enough that each backdrop scene's figures, traces and labels show, and no taller.
+  - **Mirroring:** rows with the devices on the left (odd positions) mirror the pair, so the companion stands on the outer edge. A mirrored pair swaps sides and turns the other way; its screens are not flipped.
+  - **Fade:** rows fade up the first time they enter view (opacity and a 28px rise over 0.7s on the site's easing).
+  - **The active row** is the one crossing the middle of the viewport (`useActiveRow`, the midline the nav uses). There is none until a row crosses, so a page opened partway down never shows the first project's stage first.
+- **Swipe deck** (`SwipeDeck`, `useDeckScroll`): after the section header, a stage one screen tall (`100svh`, the top bar inside it). Nothing pins; the page scrolls on past it.
+  - **Slides:** one project per screen width in a horizontal scroll-snap track (`x mandatory`, `scroll-snap-stop: always`). Each slide has a media box and a text block.
+  - **Media box:** 16px from each side, rounded, with the project's still on a static glow in its backdrop colours. Height `clamp(152px, 100svh - 508px, 332px)`, and `100svh - 483px` on screens 700px tall or less.
+  - **Bottom strip:** the bottom 102px of the stage, left of a 104px column kept for the chat orb. A row with a quiet Previous button (44px, outlined, muted icon; disabled on the first project) and the dots, then the Next pill (48px tall, the strip's full width). No slide content reaches it.
+  - **Next pill** (`NextProjectButton`): cyan in dark (`#22d3ee`, text `#04121a`), teal in light (`#0e7490`, white text). It shows a thumbnail of the next project's desktop screenshot (46 × 36, 40 × 36 under 380px), `NEXT` in small mono capitals, then the next project's name (its short name where it has one). On the last project it reads `BACK TO FIRST Flinki` with a loop icon and goes back to 01. The preview fades in when the project changes.
+  - **Dots** (`DeckDots`): one per project, the current one an 18px pill. Past `#6366f1`, upcoming `#64748b`, current `#22d3ee` (dark) or `#0891b2` (light), all at 3:1 or better. They are a pointer shortcut, `aria-hidden` and out of the tab order; Previous and Next do the same job for keyboards and screen readers.
+  - **Moving:** finger swipe (native scrolling), mouse drag (by hand, then it snaps), ← and → on the focused deck, Previous, Next and the dots. Moves glide.
+  - **Screen readers and keyboards:** every slide stays in the accessibility tree, as a group labelled "3 of 11: CADpractice" inside a region labelled "Featured projects". Focus that lands in another slide brings it into view at once.
+  - **Focus ring:** 2px, `#f8fafc` on dark and `#0f172a` on light, on Previous, Next and the deck.
+  - **Short screens**, each step only where the one before isn't enough:
+    1. Under 620px tall (`SHORT_SCREEN_QUERY`; an iPhone SE in Safari is about 548px): the media box may shrink to 120px, and QA chips show two, then "+N more".
+    2. Under 520px tall and at least 560px wide (`SHORT_WIDE_QUERY`, small phones held sideways): the media box hides and the text takes the two-column `wide` layout.
+    3. Under 520px tall and narrower: the media box hides.
+    4. Anything that still doesn't fit (very large text, 200% zoom): the text block scrolls inside its slide, above the strip.
+- **Live stage** (`LiveStage`): one aria-hidden, click-through layer holds the animated backdrop and the lazy 3D `DeviceStage`, laid over the active project's device cell. Every other cell shows its still. One WebGL context and one pair of backdrop canvases, whatever the number of projects.
+  - In the zigzag it sits over the active row's cell. When the row changes it fades out, moves, switches the slide (the pairs swap in place) and fades back in.
+  - In the deck it sits over the media box of the slide at rest, and hides while the track scrolls, so the stills move with the finger.
+  - It measures the cell against its container (`placeOver`, re-measured on resize of either) and stays hidden until the box it has belongs to the current cell. `DeviceStage` resizes to its container.
+  - The backdrop draws only inside the live cell, clipped to its rounded box, so its labels never reach the text or the `01 / 11` line.
+- **Devices:** each project stands on one pair of devices, set by `devices`: `laptop+phone`, `laptop+tablet`, `pc+phone` or `tablet+phone` (main device first). All four are modelled in code with three.js (`src/components/three/devices/`, lazy-loaded inside `DecorativeBoundary`) and share one set of materials:
   - **Laptop** and **phone:** an aluminium laptop with keys and a trackpad, and a modern phone with a camera island.
   - **Tablet:** a 4:3 tablet held sideways on a desk stand, tipped back like the laptop's lid.
   - **PC:** an all-in-one desktop with a chin in the finish colour, a bent-plate stand and a slim keyboard. Its screen is the laptop's 16:10.
-  - **Framing:** every pair is placed (`pairLayout.ts`) to fill the same composition box (`framing.ts`), so the camera and the backdrops never move between projects. `pairLayout.test.ts` checks each pair fits, fills and centres like the laptop and phone, at canvas shapes from 0.6 to 2.5.
+  - **Framing:** every pair is placed (`pairLayout.ts`, `layoutFor` for the mirrored side) to fill the same composition box (`framing.ts`), so the camera and the backdrops never move between projects. `pairLayout.test.ts` checks each pair fits, fills and centres like the laptop and phone, at canvas shapes from 0.6 to 2.5.
   - **Screens:**
     - The laptop and PC show `imageUrl`, cover-cropped to 16:10. `screenFocusX` (0–1, default 0.5) picks which side of a wider shot to keep.
     - The tablet shows `tabletImageUrl`, or else a 4:3 crop of `imageUrl` around the same focus. The crop is final for Commission, Leads and TMS, which have no live site.
     - The phone shows `mobileImageUrl`, or a generated placeholder (the project's initial on the site gradient) until one exists.
     - Screenshots cross-fade over 350 ms. A device that comes back shows its new screen at once.
-  - **Finishes:** `silver`, `black` or `white`, set by `deviceFinish`, tweening between projects on every device. Neighbouring projects never share one.
+  - **Finishes:** `silver`, `black` or `white`, from the position (above), tweening when the live stage switches projects.
   - **Motion:** the lid swings open and the companion device springs up the first time the stage is in view, and the devices lean toward the cursor. Switching projects adds no motion of its own: the new pair stands in place at once, the laptop slides when its spot moves, and the finish tweens.
-  - **No WebGL:** the still of the project's pair shows instead (see Stills), contained like the 3D view. A project without a still shows its desktop screenshot alone.
-- **Stills:** a transparent WebP of each project on its pair, in `public/projects/devices/<id>.webp` (`devicesImageUrl`). They are the no-WebGL fallback, and layouts that show many projects at once can use them. They are rendered from the real 3D scene at 1380 × 900, the composition's shape, and sit on either theme.
+- **Stills:** a transparent WebP of each project on its pair, in `public/projects/devices/<id>.webp` (`devicesImageUrl`), plus `<id>-mirrored.webp` for the mirrored zigzag rows. Every cell shows one; they load lazily, decode asynchronously and carry their size, so nothing shifts. A project without a still shows its desktop screenshot alone. They are rendered from the real 3D scene at 1380 × 900, the composition's shape, with each project's finish for its position, and sit on either theme.
   - Run `npm run stills` in `portfolio/`. It serves the dev-only `stills.html` with Vite and saves what that page draws in headless Edge on the GPU.
   - It needs:
     - Node 22.18 or later, because it runs TypeScript directly.
@@ -223,7 +255,8 @@ The Projects section is a pinned scroll through every project, engineering first
     - The network, for the site's fonts.
   - It stops without writing a still if a screenshot fails to load or the fonts don't, so a placeholder never ships by mistake.
   - Re-run it, then commit the files, whenever anything a still shows changes:
-    - a project's screenshots, pair or finish
+    - a project's screenshots or pair
+    - the showcase order, since finishes follow the position
     - the device models or their spots (`pairLayout.ts`)
     - the framing or camera
     - the lights, or the finish colours
@@ -244,14 +277,14 @@ The Projects section is a pinned scroll through every project, engineering first
   | Mythica | constellations |
   | Reviva | an aurora |
 
-  - **Placement:** scenes draw on a 1440 × 900 virtual stage. It is centred on the device cell and sized to match the 3D framing.
-  - **Fade:** each scene fades out the way the old rings did: solid to 15% of the distance to the farthest corner, gone by 65%. Stacked layouts also fade it across the bottom of the device cell, so the text stays clean.
+  - **Placement:** scenes draw on a 1440 × 900 virtual stage, centred on the live cell and sized to match the 3D framing.
+  - **Fade:** solid to 15% of the distance to the farthest corner, gone by 65%. Below 1024px it also fades out across the bottom edge of the cell, where the text starts.
   - **Switching:** the scene cross-fades over 700 ms between projects.
   - **Cost:** two stacked 2D canvases, lazy-loaded inside `DecorativeBoundary`, drawing at most 30 frames a second. Parts that don't move are cached, and the scene pauses while off screen.
-  - **Fallback:** the CSS rings and glow (`StageBackground`) stay underneath. They show for projects without a scene, in browsers without a 2D canvas, and on screens too short for the devices.
-- **Progress:** a segmented bar at the bottom of the stage, grouped Engineering / QA Engineering, with the current segment in cyan. Clicking a segment jumps to that project. It is a mouse shortcut, so it is `aria-hidden` and out of the tab order.
+  - **Static glow** (`cellGlowStyle`): every cell has a soft radial glow in its palette's colours under the still, and the live scene draws over it. Projects without a scene, and browsers without a 2D canvas, keep just the glow.
 - **View more:** a native `<dialog>` with the full description, the whole stack as tech badges, and the screenshots. It has no demo links.
-- **Reduced motion:** no intro, no lean, and instant screen and finish changes; jumps skip smooth scrolling. The backdrop shows each scene as a still, finished frame and switches without the cross-fade. The stage still pins.
+- **Reduced motion:** rows appear without the fade, deck moves jump instead of gliding, and the Next preview swaps at once. The 3D stage has no intro and no lean, and changes screens and finishes instantly. The backdrop shows each scene as a still, finished frame and switches without the cross-fade.
+- **No WebGL:** the live stage draws nothing and every cell keeps its still, the same as the cells around it.
 - **Screenshots:** WebP files in `public/projects/`, with desktop shots 1440px wide. A 16:10 capture (for example 1440×900) fills the laptop and PC screens without any crop.
   - **Phone shots** (`<id>-mobile.webp`) are 351×752, the phone screen's shape. They start with a 54px status-bar band in the colour of the page's top edge, then show the top of the page in a 390×784 viewport (an 844-tall phone minus its status bar), scaled down. The 3D phone's camera pill covers rows 17–45 of the top centre, so nothing but the band may sit there.
   - **Tablet shots** (`<id>-tablet.webp`) are 1440×1080, 4:3 in landscape: a 1080×810 tablet viewport at 4/3.
