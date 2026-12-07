@@ -429,6 +429,11 @@
   50% { transform: scale(1.12); opacity: 0.55; }
 }
 
+/* The phone deck's Next pill: a new preview fades up into place (NextProjectButton). */
+@keyframes next-in {
+  from { opacity: 0; transform: translateY(4px); }
+}
+
 /* Holds the orb's place until WebGL draws it, and stands in without WebGL. */
 .chat-orb-fallback {
   background: radial-gradient(circle at 35% 30%, #a5f3fc, #22d3ee 25%, #6366f1 65%, #312e81);
