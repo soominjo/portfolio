@@ -83,7 +83,14 @@ export default function DeviceStage({ slides, activeIndex, fallback, className }
     }
     fit()
     window.addEventListener('resize', fit)
-    return () => window.removeEventListener('resize', fit)
+    // The showcase's live stage sizes its box after the canvas mounts, and
+    // again when it moves to a cell of another size, so watch the box too.
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(fit) : null
+    observer?.observe(container)
+    return () => {
+      window.removeEventListener('resize', fit)
+      observer?.disconnect()
+    }
   }, [])
 
   useEffect(() => {

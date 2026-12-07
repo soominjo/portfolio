@@ -125,6 +125,33 @@ describe('DeviceStage', () => {
     expect(fake.resize).toHaveBeenLastCalledWith(640, 400)
   })
 
+  it('resizes the scene when its container resizes', () => {
+    let notify: ResizeObserverCallback = () => {}
+    const observe = vi.fn()
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: ResizeObserverCallback) {
+          notify = callback
+        }
+        observe = observe
+        unobserve() {}
+        disconnect() {}
+      },
+    )
+    try {
+      const { container } = render(stage())
+      const box = container.firstElementChild as HTMLElement
+      expect(observe).toHaveBeenCalledWith(box)
+      Object.defineProperty(box, 'clientWidth', { configurable: true, value: 500 })
+      Object.defineProperty(box, 'clientHeight', { configurable: true, value: 500 })
+      act(() => notify([], {} as ResizeObserver))
+      expect(fake.resize).toHaveBeenLastCalledWith(500, 500)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('leans toward the pointer while in view', async () => {
     intersection.isIntersecting = true
     render(stage())
