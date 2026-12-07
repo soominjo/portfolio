@@ -25,7 +25,7 @@
 - Short screens in the deck: under 620px tall the media box may shrink to 120px and the stack keeps to one row (QA chips: two, then "+N more"); under 520px tall the media box hides, and from 560px wide the text takes the two-column arrangement; anything still too tall scrolls inside the slide's text block.
 - Open questions (spec, "Open questions for the user"), as Master answered them on 2026-11-29 while the asks stay open for the user. If the user answers differently on the page, follow the user and tell Master.
   - Mirroring on odd zigzag rows: in, as Task 5b.
-  - The zigzag cell's height: one value, `ZIGZAG_CELL_ASPECT` (start `'16 / 10'`). Before QA, send Master screenshots of the live row (Task 11, Step 3b).
+  - The zigzag cell's height (the user's own answer to n4, 2026-12-07: taller rows so more of each scene shows): one value, `ZIGZAG_CELL_ASPECT`, starting at `'1 / 1'` and settled in Task 11, Step 3b. The labels stay inside the cell and clear of the `01 / 11` line. There is no pause before QA.
 - No new dependencies. Coverage stays ≥ 80% (lines, functions, branches, statements). Frame time no worse than main, measured back to back.
 - Run Vitest from PowerShell (`C:\...` path), never from Bash. Commit messages: conventional title, then one line per file saying why; no AI credit lines.
 
@@ -318,7 +318,7 @@ it('resizes the scene when its container resizes', () => { /* stub ResizeObserve
 
 **Interfaces:**
 - Consumes: `ProjectPanel`, `DeviceCell`, `LiveStage`, `useActiveStep`.
-- Produces: `interface ShowcaseLayoutProps { readonly projects: readonly Project[]; readonly slides: readonly DeviceSlide[]; readonly theme: Theme; readonly startIndex: number; readonly onActiveChange: (index: number) => void; readonly onOpenDetails: (project: Project) => void }`; `ZigzagList(props: ShowcaseLayoutProps)`; `export const DESKTOP_ROWS_QUERY = '(min-width: 64rem)'`; `export const ZIGZAG_CELL_ASPECT = '16 / 10'` (the one value Task 11 may raise for the backdrop question).
+- Produces: `interface ShowcaseLayoutProps { readonly projects: readonly Project[]; readonly slides: readonly DeviceSlide[]; readonly theme: Theme; readonly startIndex: number; readonly onActiveChange: (index: number) => void; readonly onOpenDetails: (project: Project) => void }`; `ZigzagList(props: ShowcaseLayoutProps)`; `export const DESKTOP_ROWS_QUERY = '(min-width: 64rem)'`; `export const ZIGZAG_CELL_ASPECT = '1 / 1'` (the one value Task 11 tunes so each backdrop scene shows; the rows are taller than mockup A's by the user's choice).
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -490,10 +490,11 @@ Expected: all pass, with no reference to the deleted modules.
   - reduced motion (jumps);
   - with `--disable-webgl` (stills everywhere, no canvas).
 - [ ] **Step 3: Frame time**, main and the branch built and measured back to back with Agent 2's harness (3 runs, 1440x900 and 390x844@3). Expected: p95 and the worst frame no worse than main's on the same run; trace one project switch and count `Decode Image` events.
-- [ ] **Step 3b: Settle the backdrop question** (Master's answer to ask n4; skip if the user already answered on the page)
-  - Record screenshots of the live zigzag row's scene at 1440x900 and 768x1024, in dark and light, with `flow result --shot`.
-  - Send them to Master, who puts them to the user. Stop until the answer comes back: taller rows, rows as they are, or a plain glow.
-  - For taller rows, raise `ZIGZAG_CELL_ASPECT`. For a plain glow, leave `ProjectBackdrop` out of `LiveStage`. Then re-run Steps 1–3 and commit.
+- [ ] **Step 3b: Settle the row height** (the user chose taller rows)
+  - Screenshot the live row for all 11 projects at 1440x900 and 768x1024, starting from `ZIGZAG_CELL_ASPECT = '1 / 1'`.
+  - Lower the height in steps (`16 / 15`, `16 / 14`, …) until any scene's figures, traces or labels start to clip. Keep the last value at which all of them show.
+  - Labels must stay inside the cell and clear of the `01 / 11` line at that value (the Step 2 check).
+  - Commit the value. Record screenshots of the live row at 1440 and 768, in dark and light, with `flow result --shot`, so the user sees them at Output.
 - [ ] **Step 4: Record the flow output:**
   - after shots (`flow result --shot`, one per size and theme);
   - `flow change`;

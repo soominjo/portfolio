@@ -184,7 +184,12 @@ A builder check (a fresh reader of this document) raised two questions that chan
 
 **Master's answers, 2026-11-29**, while the asks stay open for the user. A different answer from the user wins.
 - n3: mirror, as in mockup A (plan Task 5b).
-- n4: build at A's proportions, with the cell height as one value. Before QA, send Master screenshots of the live row's scene at 1440 and 768, dark and light. The user's answer then decides between taller rows, rows as they are, and a plain glow.
+- n4: replaced by the user's own answer (below).
+
+**The user's answer to n4, 2026-12-07** (given in Agent 1's session, passed on by Master): make the rows taller so more of each scene shows.
+- The zigzag cell is taller than mockup A's 16:10. Its height stays one value, `ZIGZAG_CELL_ASPECT`, chosen on screenshots so every scene's figures, traces and labels show (plan Task 11).
+- The labels stay inside the cell and clear of the `01 / 11` line.
+- There is no pause before QA. Screenshots of the live row at 1440 and 768, dark and light, go in the flow's Output.
 
 1. **Mirror the pair on every second zigzag row?**
    - In the approved A mockup, rows with the devices on the left also mirror the pair. The phone or tablet then stands on the outer edge, away from the text (row 02 in `shots/a-desktop-dark.png`).
