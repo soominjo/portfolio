@@ -86,7 +86,8 @@ describe('ZigzagList', () => {
     renderList({ onActiveChange })
     await waitFor(() => expect(live.props?.activeIndex).toBe(2))
     expect(live.props?.target).toBe(within(row('cadpractice')).getByTestId('device-cell'))
-    expect(onActiveChange).toHaveBeenCalledWith(2)
+    // The report runs in an effect after the render above, so it is awaited too.
+    await waitFor(() => expect(onActiveChange).toHaveBeenCalledWith(2))
   })
 
   it('gives the live stage no cell until a row crosses the middle, so landing partway down never shows project 1', async () => {

@@ -73,7 +73,8 @@ describe('useDeckScroll', () => {
     render(<Harness onIndexChange={onIndexChange} />)
     act(() => scrollTrackTo(780))
     await waitFor(() => expect(screen.getByTestId('index')).toHaveTextContent('2'))
-    expect(onIndexChange).toHaveBeenLastCalledWith(2)
+    // The report runs in an effect after the render that shows it, so it is awaited too.
+    await waitFor(() => expect(onIndexChange).toHaveBeenLastCalledWith(2))
   })
 
   it('reports scrolling until the scroll ends', async () => {
