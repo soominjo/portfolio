@@ -225,11 +225,13 @@ The Projects section shows every project as a zigzag list on desktop and tablet,
   - **Moving:** finger swipe (native scrolling), mouse drag (by hand, then it snaps), ← and → on the focused deck, Previous, Next and the dots. Moves glide.
   - **Screen readers and keyboards:** every slide stays in the accessibility tree, as a group labelled "3 of 11: CADpractice" inside a region labelled "Featured projects". Focus that lands in another slide brings it into view at once.
   - **Focus ring:** 2px, `#f8fafc` on dark and `#0f172a` on light, on Previous, Next and the deck.
+  - **Logos:** 38px tiles (36px on screens 700px tall or less), five before "+N more", four under 360px wide (`NARROW_QUERY`) and on phones held sideways, so the stack keeps to one row.
   - **Short screens**, each step only where the one before isn't enough:
-    1. Under 620px tall (`SHORT_SCREEN_QUERY`; an iPhone SE in Safari is about 548px): the media box may shrink to 120px, and QA chips show two, then "+N more".
-    2. Under 520px tall and at least 560px wide (`SHORT_WIDE_QUERY`, small phones held sideways): the media box hides and the text takes the two-column `wide` layout.
-    3. Under 520px tall and narrower: the media box hides.
-    4. Anything that still doesn't fit (very large text, 200% zoom): the text block scrolls inside its slide, above the strip.
+    1. 700px tall or less: smaller type and spacing, and QA chips show two, then "+N more" (`SHORT_SCREEN_QUERY`), because four chips take two rows.
+    2. Under 620px tall (an iPhone SE in Safari is about 548px): the media box may shrink to 120px.
+    3. Under 520px tall and at least 560px wide (`SHORT_WIDE_QUERY`, small phones held sideways): the media box hides, and the text takes two columns in the slide's type (`slide-wide`), with the stack and buttons at the top so they stay in view.
+    4. Under 520px tall and narrower: the media box hides.
+    5. Anything that still doesn't fit: the text block scrolls inside its slide, above the strip. Below 620px tall that includes the buttons on most slides (about 36–78px of text at 375x548, 43–103px at 320x568).
 - **Live stage** (`LiveStage`): one aria-hidden, click-through layer holds the animated backdrop and the lazy 3D `DeviceStage`, laid over the active project's device cell. Every other cell shows its still. One WebGL context and one pair of backdrop canvases, whatever the number of projects.
   - In the zigzag it sits over the active row's cell. When the row changes it fades out, moves, switches the slide (the pairs swap in place) and fades back in.
   - In the deck it sits over the media box of the slide at rest, and hides while the track scrolls, so the stills move with the finger.

@@ -4,8 +4,20 @@ import { LiveSiteLink } from './LiveSiteLink'
 import { categoryLabel, formatIndex, metaLine, PANEL_SPACING, titleSizeClass, type PanelDensity } from './panelText'
 import { TechStack } from './TechStack'
 
-/** Where the panel sits: a desktop row, a tablet row (two text columns) or a phone slide. */
-export type PanelLayout = 'row' | 'wide' | 'slide'
+/**
+ * Where the panel sits: a desktop row, a tablet row (two text columns), a
+ * phone slide, or a phone slide held sideways (the slide's type in two
+ * columns, buttons at the top so they stay in view).
+ */
+export type PanelLayout = 'row' | 'wide' | 'slide' | 'slide-wide'
+
+const DENSITY: Readonly<Record<PanelLayout, PanelDensity>> = { row: 'regular', wide: 'wide', slide: 'slide', 'slide-wide': 'slide' }
+const COLUMNS: Readonly<Record<PanelLayout, string>> = {
+  row: 'max-w-xl',
+  slide: 'max-w-xl',
+  wide: 'grid grid-cols-2 items-end gap-x-10',
+  'slide-wide': 'grid grid-cols-2 items-start gap-x-8',
+}
 
 // Phones show five logos before "+N more", so the stack keeps to one row.
 const SLIDE_MAX_ICONS = 5
@@ -19,6 +31,8 @@ interface ProjectPanelProps {
   readonly stackVisible?: boolean
   /** Most QA chips before "+N more" (short screens keep chips to one row). */
   readonly maxChips?: number
+  /** Most logos before "+N more"; slides default to five. */
+  readonly maxIcons?: number
   readonly onOpenDetails: (project: Project) => void
 }
 
@@ -48,7 +62,7 @@ function PanelText({ project, density, index, total, titleId }: PanelPartProps &
       </p>
       <h3
         id={titleId}
-        className={`font-display font-bold leading-[1.02] tracking-tight text-white light:text-slate-900 ${spacing.title} ${titleSizeClass(project.title, density)}`}
+        className={`font-display font-bold leading-[1.02] tracking-tight break-words text-white light:text-slate-900 ${spacing.title} ${titleSizeClass(project.title, density)}`}
       >
         {project.title}
       </h3>
@@ -58,9 +72,10 @@ function PanelText({ project, density, index, total, titleId }: PanelPartProps &
 }
 
 /** The stack, then "View more" and "Visit site". */
-function PanelActions({ project, density, stackVisible, maxChips, onOpenDetails }: PanelPartProps & {
+function PanelActions({ project, density, stackVisible, maxChips, maxIcons, onOpenDetails }: PanelPartProps & {
   stackVisible: boolean
   maxChips: number | undefined
+  maxIcons: number | undefined
   onOpenDetails: (project: Project) => void
 }) {
   const spacing = PANEL_SPACING[density]
@@ -71,8 +86,9 @@ function PanelActions({ project, density, stackVisible, maxChips, onOpenDetails 
           items={project.techStack}
           variant={project.category === 'qa' ? 'chips' : 'icons'}
           visible={stackVisible}
-          maxIcons={density === 'slide' ? SLIDE_MAX_ICONS : undefined}
+          maxIcons={maxIcons ?? (density === 'slide' ? SLIDE_MAX_ICONS : undefined)}
           maxChips={maxChips}
+          tiles={density === 'slide' ? 'small' : 'regular'}
         />
       </div>
       <div className="flex flex-wrap items-center gap-3">
@@ -96,19 +112,22 @@ function PanelActions({ project, density, stackVisible, maxChips, onOpenDetails 
  * second column.
  */
 export function ProjectPanel(props: ProjectPanelProps) {
-  const { project, index, total, layout = 'row', stackVisible = true, maxChips, onOpenDetails } = props
+  const { project, index, total, layout = 'row', stackVisible = true, maxChips, maxIcons, onOpenDetails } = props
   const titleId = useId()
-  const density: PanelDensity = layout === 'slide' ? 'slide' : 'regular'
+  const density = DENSITY[layout]
+  const twoColumns = layout === 'wide' || layout === 'slide-wide'
   const text = <PanelText project={project} density={density} index={index} total={total} titleId={titleId} />
-  const actions = <PanelActions project={project} density={density} stackVisible={stackVisible} maxChips={maxChips} onOpenDetails={onOpenDetails} />
+  const actions = (
+    <PanelActions project={project} density={density} stackVisible={stackVisible} maxChips={maxChips} maxIcons={maxIcons} onOpenDetails={onOpenDetails} />
+  )
 
   return (
     <article
       aria-labelledby={titleId}
       data-layout={layout}
-      className={`w-full ${layout === 'wide' ? 'grid grid-cols-2 items-end gap-x-10' : 'max-w-xl'}`}
+      className={`w-full ${COLUMNS[layout]}`}
     >
-      {layout === 'wide' ? (
+      {twoColumns ? (
         <>
           <div data-column="1">{text}</div>
           <div data-column="2">{actions}</div>

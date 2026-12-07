@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { metaLine, titleSizeClass } from './panelText'
-import { ProjectPanel } from './ProjectPanel'
+import { ProjectPanel, type PanelLayout } from './ProjectPanel'
 import { ENGINEERING_PROJECT, QA_PROJECT } from './testProjects'
 
 interface Overrides {
@@ -77,7 +77,7 @@ describe('ProjectPanel', () => {
 describe('ProjectPanel layouts', () => {
   const SEVEN_LOGOS = { ...ENGINEERING_PROJECT, techStack: ['Flutter', 'Dart', 'React', 'Node.js', 'TypeScript', 'Mapbox', 'Firebase'] }
 
-  function renderLayout(layout: 'row' | 'wide' | 'slide', project = ENGINEERING_PROJECT, extra: { maxChips?: number } = {}) {
+  function renderLayout(layout: PanelLayout, project = ENGINEERING_PROJECT, extra: { maxChips?: number } = {}) {
     const onOpenDetails = vi.fn()
     render(<ProjectPanel project={project} index={2} total={11} layout={layout} onOpenDetails={onOpenDetails} {...extra} />)
     return { onOpenDetails }
@@ -116,6 +116,37 @@ describe('ProjectPanel layouts', () => {
   it('sizes the title for phones in the slide layout', () => {
     renderLayout('slide')
     expect(screen.getByRole('heading', { level: 3 }).className).toContain(titleSizeClass('Flinki', 'slide'))
+  })
+
+  it('uses the smaller logo tiles in the slide layout', () => {
+    renderLayout('slide', SEVEN_LOGOS)
+    expect(screen.getByRole('img', { name: 'Flutter' })).toHaveClass('size-[38px]')
+  })
+
+  it('shows fewer logos when asked, for the narrowest phones', () => {
+    render(<ProjectPanel project={SEVEN_LOGOS} index={0} total={11} layout="slide" maxIcons={4} onOpenDetails={vi.fn()} />)
+    expect(screen.getAllByRole('img')).toHaveLength(4)
+    expect(screen.getByText('+3 more')).toBeInTheDocument()
+  })
+
+  it('lays a sideways phone slide out in two columns with the slide type, buttons at the top', () => {
+    renderLayout('slide-wide', SEVEN_LOGOS)
+    const article = screen.getByRole('article')
+    expect(article.querySelector('[data-column="2"]')).toContainElement(screen.getByRole('button', { name: 'View more about Flinki' }))
+    expect(article).toHaveClass('items-start')
+    expect(screen.getByRole('heading', { level: 3 }).className).toContain(titleSizeClass('Flinki', 'slide'))
+    expect(screen.getByText('· Engineering')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Flutter' })).toHaveClass('size-[38px]')
+  })
+
+  it('sizes the title for its half-width column in the wide layout', () => {
+    renderLayout('wide')
+    expect(screen.getByRole('heading', { level: 3 }).className).toContain(titleSizeClass('Flinki', 'wide'))
+  })
+
+  it('wraps a word too long for its column instead of pushing the page sideways', () => {
+    renderLayout('row')
+    expect(screen.getByRole('heading', { level: 3 })).toHaveClass('break-words')
   })
 
   it('is never hidden in the new layouts', () => {

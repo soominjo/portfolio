@@ -9,17 +9,23 @@ import type { ShowcaseLayoutProps } from './showcaseTypes'
 import { useCellRefs } from './useCellRefs'
 import { useDeckScroll } from './useDeckScroll'
 
-/** Phones about 620px tall or less (an iPhone SE in Safari is about 548): a smaller device box, one stack row. */
-export const SHORT_SCREEN_QUERY = '(max-height: 619px)'
+/** Phones 700px tall or less, where four QA chips on two rows don't fit: two, then "+N more". */
+export const SHORT_SCREEN_QUERY = '(max-height: 700px)'
 /** Small phones held sideways: no device box, and the text in two columns. */
 export const SHORT_WIDE_QUERY = '(max-height: 519px) and (min-width: 560px)'
+/** Phones under 360px wide (a 320px iPhone SE): four logos, so the stack keeps to one row (so does a phone held sideways). */
+export const NARROW_QUERY = '(max-width: 359px)'
 
-// QA chips kept to one row on short screens: two, then "+N more".
+// QA chips kept to one row on those screens: two, then "+N more".
 const SHORT_MAX_CHIPS = 2
+const NARROW_MAX_ICONS = 4
 
-// The device box: the phone mockup's height, smaller on short screens, gone on very short ones.
+// The device box: the phone mockup's height at most, smaller on short screens, gone on very
+// short ones. Where a slide's text needs more room (two rows of chips, a two-line title) the
+// box gives way first, down to 152px (120px under 620px tall); only then does the text scroll.
+// The 700px step is bounded below: Tailwind emits it after the 619px one, so it would win.
 const MEDIA =
-  'mx-4 flex-none rounded-2xl h-[clamp(152px,calc(100svh-508px),332px)] [@media(max-height:700px)]:h-[clamp(152px,calc(100svh-483px),332px)] [@media(max-height:619px)]:h-[clamp(120px,calc(100svh-483px),332px)] [@media(max-height:519px)]:hidden'
+  'mx-4 shrink-[100] min-h-[152px] [@media(max-height:619px)]:min-h-[120px] rounded-2xl h-[clamp(152px,calc(100svh-508px),332px)] [@media(min-height:620px)_and_(max-height:700px)]:h-[clamp(152px,calc(100svh-483px),332px)] [@media(max-height:619px)]:h-[clamp(120px,calc(100svh-483px),332px)] [@media(max-height:519px)]:hidden'
 
 // The track snaps one slide at a time; a mouse drag turns snapping off until it lets go.
 const TRACK =
@@ -42,6 +48,7 @@ export function SwipeDeck({ projects, slides, theme, startIndex, onActiveChange,
   const { cells, refs } = useCellRefs(projects.length)
   const shortScreen = useMediaQuery(SHORT_SCREEN_QUERY)
   const shortWide = useMediaQuery(SHORT_WIDE_QUERY)
+  const narrow = useMediaQuery(NARROW_QUERY)
   const count = projects.length
   const atEnd = index === count - 1
   const next = projects[(index + 1) % count]
@@ -69,14 +76,15 @@ export function SwipeDeck({ projects, slides, theme, startIndex, onActiveChange,
             className="flex w-full flex-none snap-start flex-col pt-3 pb-[106px] [scroll-snap-stop:always]"
           >
             <DeviceCell ref={refs[i]} slide={slides[i]} theme={theme} className={MEDIA} />
-            <div data-testid="slide-text" className="min-h-0 flex-1 overflow-y-auto px-6 pt-4 [@media(max-height:700px)]:pt-3">
+            <div data-testid="slide-text" className="min-h-0 flex-auto overflow-y-auto px-6 pt-4 [@media(max-height:700px)]:pt-3">
               <ProjectPanel
                 project={project}
                 index={i}
                 total={count}
-                layout={shortWide ? 'wide' : 'slide'}
+                layout={shortWide ? 'slide-wide' : 'slide'}
                 stackVisible={i === index}
                 maxChips={shortScreen ? SHORT_MAX_CHIPS : undefined}
+                maxIcons={narrow || shortWide ? NARROW_MAX_ICONS : undefined}
                 onOpenDetails={onOpenDetails}
               />
             </div>

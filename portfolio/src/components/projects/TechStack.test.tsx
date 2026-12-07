@@ -85,6 +85,15 @@ describe('TechStack', () => {
     expect(screen.getByText('+4 more')).toBeInTheDocument()
   })
 
+  // The phone mockup's tiles: five logos and "+N more" then fit one row on a 360px phone.
+  it('draws smaller tiles on phone slides, smaller again on short screens', () => {
+    render(<TechStack items={FLINKI_STACK} variant="icons" tiles="small" />)
+    const tile = screen.getByRole('img', { name: 'Flutter' })
+    expect(tile).toHaveClass('size-[38px]')
+    expect(tile).toHaveClass('[@media(max-height:700px)]:size-9')
+    expect(tile).not.toHaveClass('size-10')
+  })
+
   it('shows at most maxChips chips, then +N more', () => {
     render(<TechStack items={QA_PRACTICES} variant="chips" maxChips={2} />)
     expect(screen.getByText('Manual Testing')).toBeInTheDocument()

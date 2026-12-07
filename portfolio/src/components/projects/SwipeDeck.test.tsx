@@ -3,7 +3,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi, t
 import type { Project } from '../../../../shared/types/project'
 import type { DeviceSlide } from '../three/devices/deviceTypes'
 import { toDeviceSlide } from './deviceSlides'
-import { SHORT_SCREEN_QUERY, SHORT_WIDE_QUERY, SwipeDeck } from './SwipeDeck'
+import { NARROW_QUERY, SHORT_SCREEN_QUERY, SHORT_WIDE_QUERY, SwipeDeck } from './SwipeDeck'
 import { ENGINEERING_PROJECT, QA_PROJECT, mockMediaQueries } from './testProjects'
 
 interface LiveProps {
@@ -137,6 +137,16 @@ describe('SwipeDeck', () => {
     expect(live.props?.activeIndex).toBe(1)
   })
 
+  // jsdom lays nothing out, so this pins the flex settings a browser sizes with:
+  // the box shrinks a hundred times faster than the text, down to its floor.
+  it('lets the device box give way before the text has to scroll', () => {
+    renderDeck()
+    const cell = within(slide(1)).getByTestId('device-cell')
+    expect(cell).toHaveClass('shrink-[100]', 'min-h-[152px]', '[@media(max-height:619px)]:min-h-[120px]')
+    expect(cell).not.toHaveClass('flex-none')
+    expect(within(slide(1)).getByTestId('slide-text')).toHaveClass('flex-auto')
+  })
+
   it('lets long text scroll inside its slide instead of running under the controls', () => {
     renderDeck()
     const text = within(slide(1)).getByTestId('slide-text')
@@ -151,21 +161,60 @@ describe('SwipeDeck', () => {
     expect(cell.className).toContain('[@media(max-height:519px)]:hidden')
   })
 
+  // Tailwind emits the 619px rule before the 700px one, so an open-ended 700px
+  // rule would win on every short screen and the box would never reach 120px.
+  it('keeps the 700px-tall step from overriding the shorter one', () => {
+    renderDeck()
+    const cell = within(slide(1)).getByTestId('device-cell')
+    expect(cell.className).toContain('[@media(min-height:620px)_and_(max-height:700px)]:h-[clamp(152px,calc(100svh-483px),332px)]')
+    expect(cell.className).not.toContain('[@media(max-height:700px)]:h-')
+  })
+
   it('switches the text to two columns on short, wide screens', () => {
     const media = mockMediaQueries({ [SHORT_WIDE_QUERY]: true, [SHORT_SCREEN_QUERY]: true })
     try {
       renderDeck()
-      expect(within(slide(1)).getByRole('article')).toHaveAttribute('data-layout', 'wide')
+      expect(within(slide(1)).getByRole('article')).toHaveAttribute('data-layout', 'slide-wide')
     } finally {
       media.restore()
     }
   })
 
-  it('keeps QA chips to one row on short screens', () => {
-    const media = mockMediaQueries({ [SHORT_SCREEN_QUERY]: true })
+  // Four chips take two rows on a phone, which a 664px-tall screen has no room for.
+  it('keeps QA chips to one row on phones 700px tall or less', () => {
+    const media = mockMediaQueries({ '(max-height: 700px)': true })
     try {
       renderDeck()
       expect(within(slide(2)).getByText('+2 more')).toBeInTheDocument()
+    } finally {
+      media.restore()
+    }
+  })
+
+  it('shows all four QA chips on taller phones', () => {
+    renderDeck()
+    expect(within(slide(2)).queryByText(/^\+\d+ more$/)).toBeNull()
+  })
+
+  it('shows four logos on phones narrower than 360px, so the stack keeps to one row', () => {
+    const media = mockMediaQueries({ [NARROW_QUERY]: true })
+    try {
+      const wide = { ...ENGINEERING_PROJECT, techStack: ['Flutter', 'Dart', 'React', 'Node.js', 'TypeScript', 'Mapbox'] }
+      const projects = [wide, ...PROJECTS.slice(1)]
+      render(<SwipeDeck projects={projects} slides={SLIDES} theme="dark" startIndex={0} onActiveChange={vi.fn()} onOpenDetails={vi.fn()} />)
+      expect(within(within(slide(1)).getByRole('article')).getAllByRole('img')).toHaveLength(4)
+      expect(within(slide(1)).getByText('+2 more')).toBeInTheDocument()
+    } finally {
+      media.restore()
+    }
+  })
+
+  it('shows four logos on small phones held sideways, where the stack has half the width', () => {
+    const media = mockMediaQueries({ [SHORT_WIDE_QUERY]: true, [SHORT_SCREEN_QUERY]: true })
+    try {
+      const wide = { ...ENGINEERING_PROJECT, techStack: ['Flutter', 'Dart', 'React', 'Node.js', 'TypeScript', 'Mapbox'] }
+      render(<SwipeDeck projects={[wide, ...PROJECTS.slice(1)]} slides={SLIDES} theme="dark" startIndex={0} onActiveChange={vi.fn()} onOpenDetails={vi.fn()} />)
+      expect(within(within(slide(1)).getByRole('article')).getAllByRole('img')).toHaveLength(4)
     } finally {
       media.restore()
     }

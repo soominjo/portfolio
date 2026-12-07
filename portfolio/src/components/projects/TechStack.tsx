@@ -24,7 +24,9 @@ const ROW = 'stack'
 const MORE = '+more'
 
 const TILE_BASE =
-  'flex size-10 items-center justify-center rounded-[10px] border transition-[border-color,background-color,box-shadow] duration-300'
+  'flex items-center justify-center rounded-[10px] border transition-[border-color,background-color,box-shadow] duration-300'
+// Phone slides take the mockup's tiles, so five logos and "+N more" fit one row at 360px.
+const TILE_SIZE = { regular: 'size-10', small: 'size-[38px] [@media(max-height:700px)]:size-9' } as const
 const TILE_IDLE = 'border-indigo-500/25 bg-[#0e121b] light:border-slate-900/10 light:bg-[#f8fafc]'
 
 const MORE_BASE =
@@ -45,6 +47,8 @@ interface TechStackProps {
   readonly maxIcons?: number
   /** Most chips before "+N more" (short screens keep chips to one row). */
   readonly maxChips?: number
+  /** `small` on phone slides: 38px tiles, 36px on screens 700px tall or less. */
+  readonly tiles?: keyof typeof TILE_SIZE
 }
 
 /**
@@ -53,7 +57,7 @@ interface TechStackProps {
  * as in the About tech stack, a logo shows its name and "+N more" lists the
  * rest.
  */
-export function TechStack({ items, variant, visible = true, maxIcons = MAX_ICONS, maxChips = MAX_CHIPS }: TechStackProps) {
+export function TechStack({ items, variant, visible = true, maxIcons = MAX_ICONS, maxChips = MAX_CHIPS, tiles = 'regular' }: TechStackProps) {
   const activity = useActiveSkill()
   const { clear } = activity
 
@@ -75,6 +79,7 @@ export function TechStack({ items, variant, visible = true, maxIcons = MAX_ICONS
             <TechTile
               key={name}
               name={name}
+              size={TILE_SIZE[tiles]}
               state={activity.stateOf(ROW, name)}
               handlers={activity.handlersFor(ROW, name)}
             />
@@ -103,12 +108,14 @@ function tileColors(icon: TechIcon | null): MarkColors {
 
 interface TechTileProps {
   readonly name: string
+  /** The tile's size classes. */
+  readonly size: string
   readonly state: SkillState
   readonly handlers: SkillHandlers
 }
 
-/** A 40px logo tile, or the tech's initials when it has no logo. Its name shows in a tooltip while it is active. */
-function TechTile({ name, state, handlers }: TechTileProps) {
+/** A logo tile, or the tech's initials when it has no logo. Its name shows in a tooltip while it is active. */
+function TechTile({ name, size, state, handlers }: TechTileProps) {
   const icon = getTechIcon(name)
 
   return (
@@ -126,7 +133,7 @@ function TechTile({ name, state, handlers }: TechTileProps) {
         animate={state}
         variants={TILE_STATE_VARIANTS}
         transition={STATE_SPRING}
-        className={`${TILE_BASE} ${state === 'active' ? MARK_ACTIVE_TILE_CLASS : TILE_IDLE}`}
+        className={`${TILE_BASE} ${size} ${state === 'active' ? MARK_ACTIVE_TILE_CLASS : TILE_IDLE}`}
       >
         {icon ? (
           <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5 fill-(--mark)">

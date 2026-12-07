@@ -31,17 +31,24 @@ export function formatIndex(value: number): string {
 }
 
 /**
- * Type and spacing for where a panel sits: `regular` in a zigzag row, `slide`
- * on a phone deck slide (stepping down again on screens 700px tall or less).
+ * Type and spacing for where a panel sits: `regular` beside the devices in a
+ * desktop row, `wide` in the two-column layout (tablet rows, phones held
+ * sideways), `slide` on a phone deck slide (stepping down again on screens
+ * 700px tall or less).
  */
-export type PanelDensity = 'regular' | 'slide'
+export type PanelDensity = 'regular' | 'wide' | 'slide'
 
 // The phone deck's short-screen step, as an arbitrary Tailwind variant.
 const SHORT = '[@media(max-height:700px)]:'
 
 // Large, medium and small title scales per density, indexed by title length.
+// A one-word large title (CADpractice) sets about 6.9 times its font size
+// wide, so each step keeps it inside the narrowest column it meets: rows are
+// 340px wide at 1024, 447px at 1280 and 514px at 1440; the two-column text
+// is 276px at 640, 316px at 720 and 356px at 800.
 const TITLE_SIZES: Readonly<Record<PanelDensity, readonly [string, string, string]>> = {
-  regular: ['text-5xl sm:text-6xl xl:text-7xl', 'text-4xl sm:text-5xl xl:text-6xl', 'text-3xl sm:text-4xl xl:text-5xl'],
+  regular: ['text-5xl xl:text-6xl min-[90rem]:text-7xl', 'text-4xl xl:text-5xl min-[90rem]:text-6xl', 'text-3xl sm:text-4xl xl:text-5xl'],
+  wide: ['text-4xl tab:text-[44px] min-[50rem]:text-5xl', 'text-3xl tab:text-4xl', 'text-3xl tab:text-4xl'],
   slide: [`text-[42px] ${SHORT}text-[36px]`, `text-[32px] ${SHORT}text-[28px]`, `text-[26px] ${SHORT}text-[24px]`],
 }
 
@@ -62,8 +69,11 @@ interface PanelSpacing {
   readonly button: string
 }
 
+const ROW_SPACING: PanelSpacing = { index: 'mb-4 sm:mb-5', meta: 'mb-3', title: 'mb-4', tagline: 'mb-6 text-base sm:text-lg', stack: 'mb-7', button: 'py-3' }
+
 export const PANEL_SPACING: Readonly<Record<PanelDensity, PanelSpacing>> = {
-  regular: { index: 'mb-4 sm:mb-5', meta: 'mb-3', title: 'mb-4', tagline: 'mb-6 text-base sm:text-lg', stack: 'mb-7', button: 'py-3' },
+  regular: ROW_SPACING,
+  wide: ROW_SPACING,
   slide: {
     index: `mb-3 ${SHORT}mb-2`,
     meta: 'mb-2',
