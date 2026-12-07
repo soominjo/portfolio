@@ -5,7 +5,7 @@ import { DeviceCell } from './DeviceCell'
 import { LiveStage } from './LiveStage'
 import { ProjectPanel } from './ProjectPanel'
 import type { ShowcaseLayoutProps } from './showcaseTypes'
-import { useActiveRow } from './useActiveStep'
+import { useActiveRow } from './useActiveRow'
 import { useCellRefs } from './useCellRefs'
 
 /** Tailwind's `lg`: from here text and devices sit side by side; below it, devices on top. */

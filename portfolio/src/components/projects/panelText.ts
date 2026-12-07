@@ -31,11 +31,10 @@ export function formatIndex(value: number): string {
 }
 
 /**
- * Type and spacing for where a panel sits: `regular` beside or under the
- * devices, `slide` on a phone deck slide (stepping down again on screens
- * 700px tall or less), and `compact` for the retiring pinned stage.
+ * Type and spacing for where a panel sits: `regular` in a zigzag row, `slide`
+ * on a phone deck slide (stepping down again on screens 700px tall or less).
  */
-export type PanelDensity = 'regular' | 'compact' | 'slide'
+export type PanelDensity = 'regular' | 'slide'
 
 // The phone deck's short-screen step, as an arbitrary Tailwind variant.
 const SHORT = '[@media(max-height:700px)]:'
@@ -43,7 +42,6 @@ const SHORT = '[@media(max-height:700px)]:'
 // Large, medium and small title scales per density, indexed by title length.
 const TITLE_SIZES: Readonly<Record<PanelDensity, readonly [string, string, string]>> = {
   regular: ['text-5xl sm:text-6xl xl:text-7xl', 'text-4xl sm:text-5xl xl:text-6xl', 'text-3xl sm:text-4xl xl:text-5xl'],
-  compact: ['text-4xl sm:text-5xl', 'text-3xl sm:text-4xl', 'text-2xl sm:text-3xl'],
   slide: [`text-[42px] ${SHORT}text-[36px]`, `text-[32px] ${SHORT}text-[28px]`, `text-[26px] ${SHORT}text-[24px]`],
 }
 
@@ -66,7 +64,6 @@ interface PanelSpacing {
 
 export const PANEL_SPACING: Readonly<Record<PanelDensity, PanelSpacing>> = {
   regular: { index: 'mb-4 sm:mb-5', meta: 'mb-3', title: 'mb-4', tagline: 'mb-6 text-base sm:text-lg', stack: 'mb-7', button: 'py-3' },
-  compact: { index: 'mb-2', meta: 'mb-1.5', title: 'mb-2', tagline: 'mb-3 text-sm', stack: 'mb-4', button: 'py-2.5' },
   slide: {
     index: `mb-3 ${SHORT}mb-2`,
     meta: 'mb-2',

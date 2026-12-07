@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { metaLine, titleSizeClass } from './panelText'
 import { ProjectPanel } from './ProjectPanel'
@@ -7,29 +7,12 @@ import { ENGINEERING_PROJECT, QA_PROJECT } from './testProjects'
 interface Overrides {
   project?: typeof ENGINEERING_PROJECT
   index?: number
-  active?: boolean
-  fit?: 'regular' | 'compact' | 'tiny'
 }
 
-function renderPanel({ project = ENGINEERING_PROJECT, index = 0, active = true, fit = 'regular' }: Overrides = {}) {
+function renderPanel({ project = ENGINEERING_PROJECT, index = 0 }: Overrides = {}) {
   const onOpenDetails = vi.fn()
-  const onFocusInactive = vi.fn()
-  render(
-    <ProjectPanel
-      project={project}
-      index={index}
-      total={11}
-      active={active}
-      fit={fit}
-      onOpenDetails={onOpenDetails}
-      onFocusInactive={onFocusInactive}
-    />,
-  )
-  return { onOpenDetails, onFocusInactive }
-}
-
-function panel(): HTMLElement {
-  return screen.getByRole('article')
+  render(<ProjectPanel project={project} index={index} total={11} onOpenDetails={onOpenDetails} />)
+  return { onOpenDetails }
 }
 
 describe('ProjectPanel', () => {
@@ -54,23 +37,6 @@ describe('ProjectPanel', () => {
     expect(screen.getByText('Personal Project · QA Engineer')).toBeInTheDocument()
   })
 
-  it('marks whether it is the active panel', () => {
-    renderPanel({ active: false })
-    expect(screen.getByRole('article', { hidden: true })).toHaveAttribute('data-active', 'false')
-  })
-
-  it('asks to activate when an inactive panel gets focus', () => {
-    const { onFocusInactive } = renderPanel({ active: false, index: 3 })
-    act(() => screen.getByRole('button', { name: 'View more about Flinki' }).focus())
-    expect(onFocusInactive).toHaveBeenCalledWith(3)
-  })
-
-  it('does not ask to activate when it is already active', () => {
-    const { onFocusInactive } = renderPanel({ active: true })
-    act(() => screen.getByRole('button', { name: 'View more about Flinki' }).focus())
-    expect(onFocusInactive).not.toHaveBeenCalled()
-  })
-
   it('opens details from View more', () => {
     const { onOpenDetails } = renderPanel()
     fireEvent.click(screen.getByRole('button', { name: 'View more about Flinki' }))
@@ -90,14 +56,14 @@ describe('ProjectPanel', () => {
     expect(screen.queryByRole('link')).toBeNull()
   })
 
-  it('clears a highlighted logo when the panel stops being the active one', () => {
-    const props = { project: ENGINEERING_PROJECT, index: 0, total: 11, onOpenDetails: vi.fn(), onFocusInactive: vi.fn() }
-    const { rerender } = render(<ProjectPanel {...props} active />)
+  it('clears a highlighted logo when its slide leaves the screen', () => {
+    const props = { project: ENGINEERING_PROJECT, index: 0, total: 11, layout: 'slide' as const, onOpenDetails: vi.fn() }
+    const { rerender } = render(<ProjectPanel {...props} stackVisible />)
     const react = document.querySelector('[data-skill="React"]') as HTMLElement
     fireEvent.pointerEnter(react, { pointerType: 'mouse' })
     expect(react).toHaveAttribute('data-state', 'active')
 
-    rerender(<ProjectPanel {...props} active={false} />)
+    rerender(<ProjectPanel {...props} stackVisible={false} />)
 
     expect(react).toHaveAttribute('data-state', 'rest')
   })
@@ -105,29 +71,6 @@ describe('ProjectPanel', () => {
   it('gives the title its size class', () => {
     renderPanel()
     expect(screen.getByRole('heading', { level: 3 }).className).toContain(titleSizeClass('Flinki'))
-  })
-
-  // jsdom can't hit-test, so these pin the classes a real browser hit-tests with.
-  it('takes clicks only while it is the visible panel', () => {
-    renderPanel({ active: true })
-    expect(panel()).toHaveClass('pointer-events-auto')
-  })
-
-  it('lets clicks through while it is hidden', () => {
-    renderPanel({ active: false })
-    expect(panel()).toHaveClass('pointer-events-none')
-  })
-
-  it('shows itself at once while it holds keyboard focus', () => {
-    renderPanel({ active: false })
-    expect(panel()).toHaveClass('focus-within:opacity-100')
-  })
-
-  it('tightens the type on short screens', () => {
-    renderPanel({ fit: 'compact' })
-    const heading = screen.getByRole('heading', { level: 3 })
-    expect(heading.className).toContain(titleSizeClass('Flinki', 'compact'))
-    expect(heading.className).not.toContain(titleSizeClass('Flinki', 'regular'))
   })
 })
 

@@ -3,7 +3,6 @@ import type { Project } from '../../../../shared/types/project'
 import { LiveSiteLink } from './LiveSiteLink'
 import { categoryLabel, formatIndex, metaLine, PANEL_SPACING, titleSizeClass, type PanelDensity } from './panelText'
 import { TechStack } from './TechStack'
-import type { ViewportFit } from './useViewportFit'
 
 /** Where the panel sits: a desktop row, a tablet row (two text columns) or a phone slide. */
 export type PanelLayout = 'row' | 'wide' | 'slide'
@@ -21,29 +20,6 @@ interface ProjectPanelProps {
   /** Most QA chips before "+N more" (short screens keep chips to one row). */
   readonly maxChips?: number
   readonly onOpenDetails: (project: Project) => void
-  /** The retiring pinned stage: whether this stacked panel is the one on show. */
-  readonly active?: boolean
-  /** The retiring pinned stage: short screens get tighter type and spacing. */
-  readonly fit?: ViewportFit
-  /** The retiring pinned stage: called when focus lands in a hidden panel. */
-  readonly onFocusInactive?: (index: number) => void
-}
-
-// The pinned stage stacks its panels, so only the visible one may take clicks.
-// A panel holding keyboard focus shows at once, so the focus ring is never invisible.
-const VISIBILITY = {
-  active: 'pointer-events-auto translate-y-0 opacity-100',
-  inactive: 'pointer-events-none translate-y-3 opacity-0 focus-within:translate-y-0 focus-within:opacity-100 focus-within:transition-none',
-} as const
-
-function densityFor(layout: PanelLayout, fit: ViewportFit): PanelDensity {
-  if (layout === 'slide') return 'slide'
-  return fit === 'regular' ? 'regular' : 'compact'
-}
-
-function stackingClass(active: boolean | undefined): string {
-  if (active === undefined) return ''
-  return `transition-[opacity,transform] duration-500 ease-out motion-reduce:transition-none ${active ? VISIBILITY.active : VISIBILITY.inactive}`
 }
 
 interface PanelPartProps {
@@ -120,21 +96,17 @@ function PanelActions({ project, density, stackVisible, maxChips, onOpenDetails 
  * second column.
  */
 export function ProjectPanel(props: ProjectPanelProps) {
-  const { project, index, total, layout = 'row', stackVisible = true, maxChips, onOpenDetails, active, fit = 'regular', onFocusInactive } = props
+  const { project, index, total, layout = 'row', stackVisible = true, maxChips, onOpenDetails } = props
   const titleId = useId()
-  const density = densityFor(layout, fit)
+  const density: PanelDensity = layout === 'slide' ? 'slide' : 'regular'
   const text = <PanelText project={project} density={density} index={index} total={total} titleId={titleId} />
-  const actions = (
-    <PanelActions project={project} density={density} stackVisible={active ?? stackVisible} maxChips={maxChips} onOpenDetails={onOpenDetails} />
-  )
+  const actions = <PanelActions project={project} density={density} stackVisible={stackVisible} maxChips={maxChips} onOpenDetails={onOpenDetails} />
 
   return (
     <article
       aria-labelledby={titleId}
-      data-active={active}
       data-layout={layout}
-      onFocus={active === false && onFocusInactive ? () => onFocusInactive(index) : undefined}
-      className={`w-full ${layout === 'wide' ? 'grid grid-cols-2 items-end gap-x-10' : 'max-w-xl'} ${stackingClass(active)}`}
+      className={`w-full ${layout === 'wide' ? 'grid grid-cols-2 items-end gap-x-10' : 'max-w-xl'}`}
     >
       {layout === 'wide' ? (
         <>
