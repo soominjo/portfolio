@@ -5,7 +5,7 @@ import { featuredProjects } from '../../../shared/data/projects'
 import { toDeviceSlide } from '../components/projects/deviceSlides'
 import { orderForShowcase } from '../components/projects/showcaseOrder'
 import { createDeviceScene } from '../components/three/devices/deviceScene'
-import { STILL_QUALITY, STILL_SIZE, stillPath, stillProblems } from './stillSpec'
+import { parseStillKey, STILL_QUALITY, STILL_SIZE, stillKeys, stillPath, stillProblems } from './stillSpec'
 
 interface RenderedStill {
   /** Where the file goes under public/. */
@@ -62,17 +62,19 @@ const loadFonts = (): Promise<boolean> =>
   ))
 
 window.deviceStills = {
-  ids: projects.map((project) => project.id),
-  async render(projectId) {
+  // Each project twice: plain, and mirrored for zigzag rows with the devices on the left.
+  ids: stillKeys(projects.map((project) => project.id)),
+  async render(key) {
+    const { projectId, mirrored } = parseStillKey(key)
     const project = projects.find((candidate) => candidate.id === projectId)
     if (!project) throw new Error(`No featured project "${projectId}".`)
     const fontsLoaded = await loadFonts()
-    scene.setSlide(toDeviceSlide(project, projects.indexOf(project)), { immediate: true })
-    const problems = stillProblems(project.id, await scene.screensReady(), fontsLoaded)
+    scene.setSlide(toDeviceSlide(project, projects.indexOf(project), { mirrored }), { immediate: true })
+    const problems = stillProblems(key, await scene.screensReady(), fontsLoaded)
     if (problems.length > 0) throw new Error(problems.join('\n'))
     scene.update(performance.now())
     scene.render()
     // Read in the same task as the render, before the browser clears the canvas.
-    return { path: stillPath(project.id), dataUrl: canvas.toDataURL('image/webp', STILL_QUALITY) }
+    return { path: stillPath(project.id, mirrored), dataUrl: canvas.toDataURL('image/webp', STILL_QUALITY) }
   },
 }

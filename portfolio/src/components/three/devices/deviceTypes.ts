@@ -27,4 +27,6 @@ export interface DeviceSlide {
   readonly finish: DeviceFinish
   /** Which part of a too-wide desktop screenshot to keep: 0 left, 0.5 centre, 1 right. */
   readonly desktopFocusX: number
+  /** Mirror the pair, companion on the left, for zigzag rows with the devices on the left. Absent means not mirrored. */
+  readonly mirrored?: boolean
 }

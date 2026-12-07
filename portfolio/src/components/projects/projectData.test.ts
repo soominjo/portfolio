@@ -203,6 +203,11 @@ describe('project data', () => {
     }
   })
 
+  it('has a mirrored still for every project, for zigzag rows with the devices on the left', () => {
+    const missing = featuredProjects.filter((p) => !publicFileExists(stillPath(p.id, true))).map((p) => p.id)
+    expect(missing).toEqual([])
+  })
+
   it('points every screenshot and still at a file in public/', () => {
     const urls = featuredProjects
       .flatMap((p) => [p.imageUrl, p.tabletImageUrl, p.mobileImageUrl, p.devicesImageUrl])

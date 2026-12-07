@@ -29,3 +29,13 @@ export const PAIR_LAYOUT: Readonly<Record<DevicePair, PairLayout>> = {
   'pc+phone': { main: { x: -0.8, z: 0, turnY: 0, scale: 1 }, companion: PHONE },
   'tablet+phone': { main: { x: -0.7, z: 0, turnY: 0, scale: 1.1 }, companion: PHONE },
 }
+
+// A mirror image moves and turns each device to the other side. It never
+// scales by -1, which would flip the screens and their pictures too.
+const mirrorSpot = (spot: Spot): Spot => ({ ...spot, x: -spot.x, turnY: -spot.turnY })
+
+/** The spots for a pair, mirrored (the companion on the left) for zigzag rows with the devices on the left. */
+export function layoutFor(pair: DevicePair, mirrored: boolean): PairLayout {
+  const layout = PAIR_LAYOUT[pair]
+  return mirrored ? { main: mirrorSpot(layout.main), companion: mirrorSpot(layout.companion) } : layout
+}

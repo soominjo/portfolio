@@ -52,7 +52,7 @@ function ScrollSteps({ stepIds }: { readonly stepIds: readonly string[] }) {
 export function ProjectShowcase({ projects, theme = 'dark' }: ProjectShowcaseProps) {
   const ordered = useMemo(() => orderForShowcase(projects), [projects])
   const groups = useMemo(() => groupShowcase(ordered), [ordered])
-  const slides = useMemo(() => ordered.map(toDeviceSlide), [ordered])
+  const slides = useMemo(() => ordered.map((project, index) => toDeviceSlide(project, index)), [ordered])
   const titles = useMemo(() => ordered.map((project) => project.title), [ordered])
   const stepIds = useMemo(() => ordered.map((project) => STEP_PREFIX + project.id), [ordered])
   const active = useActiveStep(stepIds)

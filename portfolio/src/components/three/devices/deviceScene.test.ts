@@ -4,7 +4,7 @@ import { createDeviceScene, type DeviceScene } from './deviceScene'
 import type { DeviceSlide } from './deviceTypes'
 import { FINISHES } from './finishes'
 import { LID_CLOSED, LID_OPEN } from './laptopModel'
-import { PAIR_LAYOUT } from './pairLayout'
+import { layoutFor, PAIR_LAYOUT } from './pairLayout'
 
 interface FakeRenderer {
   setSize: Mock
@@ -419,6 +419,25 @@ describe('createDeviceScene', () => {
     scene.setPointer(0.5, 0)
     runFor(scene, 1000)
     expect(rig.rotation.y).toBeGreaterThan(resting + 0.1)
+  })
+
+  it('mirrors a mirrored slide: the companion stands on the left and the rig turns the other way', () => {
+    const { scene } = setup()
+    scene.playIntro({ immediate: true })
+    scene.setSlide(ALPHA, { immediate: true })
+    scene.update(0)
+    const rig = object<Group>(scene, 'rig')
+    const plainTurn = rig.rotation.y
+    const plainPhoneX = object<Group>(scene, 'phone').position.x
+
+    scene.setSlide({ ...ALPHA, id: 'alpha-mirrored', mirrored: true }, { immediate: true })
+    scene.update(0)
+
+    expect(object<Group>(scene, 'phone').position.x).toBeCloseTo(-plainPhoneX)
+    expect(object<Group>(scene, 'laptop').position.x).toBeCloseTo(layoutFor('laptop+phone', true).main.x)
+    expect(rig.rotation.y).toBeCloseTo(-plainTurn)
+    expect(rig.position.x).toBeGreaterThan(0)
+    expect(object<Group>(scene, 'phone').scale.x).toBeGreaterThan(0)
   })
 
   it("prefetches the tablet's screenshot of nearby slides", () => {

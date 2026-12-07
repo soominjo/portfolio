@@ -14,6 +14,7 @@ describe('toDeviceSlide', () => {
       stillUrl: null,
       finish: 'silver',
       desktopFocusX: 0.5,
+      mirrored: false,
     })
   })
 
@@ -41,6 +42,20 @@ describe('toDeviceSlide', () => {
       tabletUrl: '/projects/flinki-tablet.webp',
       stillUrl: '/projects/devices/flinki.webp',
     })
+  })
+
+  it('mirrors a slide when asked, pointing at the mirrored still', () => {
+    const slide = toDeviceSlide({ ...ENGINEERING_PROJECT, devicesImageUrl: '/projects/devices/flinki.webp' }, 1, { mirrored: true })
+    expect(slide.mirrored).toBe(true)
+    expect(slide.stillUrl).toBe('/projects/devices/flinki-mirrored.webp')
+  })
+
+  it('leaves a slide unmirrored by default', () => {
+    expect(toDeviceSlide(ENGINEERING_PROJECT, 1).mirrored).toBe(false)
+  })
+
+  it('gives a mirrored slide no still when the project has none', () => {
+    expect(toDeviceSlide({ ...ENGINEERING_PROJECT, devicesImageUrl: undefined }, 1, { mirrored: true }).stillUrl).toBeNull()
   })
 
   it('uses null for screenshots the project lacks', () => {

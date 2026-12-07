@@ -6,7 +6,7 @@ import { createDeviceRig } from './deviceRig'
 import { frameCamera } from './deviceScene'
 import { COMPOSITION, FOV } from './framing'
 import { LID_OPEN } from './laptopModel'
-import { PAIR_LAYOUT } from './pairLayout'
+import { layoutFor, PAIR_LAYOUT } from './pairLayout'
 
 const PAIRS = Object.keys(PAIR_LAYOUT) as DevicePair[]
 // Phones held upright, tablets, laptops and wide desktop windows.
@@ -130,5 +130,22 @@ describe('PAIR_LAYOUT', () => {
     const mainBox = new Box3().setFromObject(rig.models[main].group, true)
     const companionBox = new Box3().setFromObject(rig.models[companion].group, true)
     expect(mainBox.intersectsBox(companionBox)).toBe(false)
+  })
+})
+
+describe('layoutFor', () => {
+  it.each(PAIRS)('gives %s its usual spots unless mirrored', (pair) => {
+    expect(layoutFor(pair, false)).toEqual(PAIR_LAYOUT[pair])
+  })
+
+  it.each(PAIRS)('mirrors %s by moving and turning, never by scaling', (pair) => {
+    const plain = PAIR_LAYOUT[pair]
+    const mirrored = layoutFor(pair, true)
+    for (const role of ['main', 'companion'] as const) {
+      expect(mirrored[role].x).toBeCloseTo(-plain[role].x)
+      expect(mirrored[role].turnY).toBeCloseTo(-plain[role].turnY)
+      expect(mirrored[role].z).toBe(plain[role].z)
+      expect(mirrored[role].scale).toBe(plain[role].scale)
+    }
   })
 })

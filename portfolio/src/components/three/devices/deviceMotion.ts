@@ -7,7 +7,7 @@ import type { DeviceSlide } from './deviceTypes'
 import { FINISHES, type FinishSpec } from './finishes'
 import { LID_CLOSED, LID_OPEN } from './laptopModel'
 import { clamp01, easeInOutCubic, isSettled, stepSpring, type SpringConfig, type SpringState } from './motionMath'
-import { PAIR_LAYOUT } from './pairLayout'
+import { layoutFor, PAIR_LAYOUT } from './pairLayout'
 
 /** Springs and tweens for the devices: the intro, the finish and the cursor lean. */
 export interface DeviceMotion {
@@ -75,7 +75,7 @@ function poseOf(state: MotionState): DevicePose {
 }
 
 function sameMain(a: DeviceSlide | null, b: DeviceSlide): boolean {
-  return a !== null && PAIR_DEVICES[a.devices].main === PAIR_DEVICES[b.devices].main
+  return a !== null && PAIR_DEVICES[a.devices].main === PAIR_DEVICES[b.devices].main && Boolean(a.mirrored) === Boolean(b.mirrored)
 }
 
 /**
@@ -104,7 +104,7 @@ export function createDeviceMotion(rig: DeviceRig): DeviceMotion {
   const targetsAt = (now: number): MotionTargets => ({
     lid: reached(now, LID_DELAY_MS) ? LID_OPEN : LID_CLOSED,
     companion: reached(now, COMPANION_DELAY_MS) ? 1 : 0,
-    mainX: PAIR_LAYOUT[pair()].main.x,
+    mainX: layoutFor(pair(), Boolean(slide?.mirrored)).main.x,
     leanX: pointer.y * LEAN_RANGE.x,
     leanY: pointer.x * LEAN_RANGE.y,
   })
@@ -124,7 +124,7 @@ export function createDeviceMotion(rig: DeviceRig): DeviceMotion {
       const keepsMain = sameMain(slide, next)
       slide = next
       // A main device that changes appears in its spot; one that stays slides there.
-      if (immediate || !keepsMain) state = { ...state, mainX: rest(PAIR_LAYOUT[next.devices].main.x) }
+      if (immediate || !keepsMain) state = { ...state, mainX: rest(layoutFor(next.devices, Boolean(next.mirrored)).main.x) }
       if (immediate) {
         state = { ...state, companion: introStart === null ? state.companion : rest(1) }
         applyFinish(rig.materials, FINISHES[next.finish], FINISHES[next.finish], 1)
@@ -132,7 +132,7 @@ export function createDeviceMotion(rig: DeviceRig): DeviceMotion {
       } else if (finishChanged) {
         finish = { from: readFinish(rig.materials), to: FINISHES[next.finish], start: null }
       }
-      rig.setPair(next.devices)
+      rig.setPair(next.devices, Boolean(next.mirrored))
       rig.applyPose(poseOf(state))
     },
     playIntro(immediate) {

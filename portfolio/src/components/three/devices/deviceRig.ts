@@ -7,7 +7,7 @@ import type { DeviceKind } from './deviceTypes'
 import { FINISHES } from './finishes'
 import { createLaptop } from './laptopModel'
 import { clamp01, lerp } from './motionMath'
-import { PAIR_LAYOUT, type Spot } from './pairLayout'
+import { layoutFor, type Spot } from './pairLayout'
 import { createPc } from './pcModel'
 import { createPhone } from './phoneModel'
 import { createShadow, type Shadow } from './sceneSetup'
@@ -43,8 +43,8 @@ export interface DevicePose {
 export interface DeviceRig {
   readonly materials: DeviceMaterials
   readonly models: Readonly<Record<DeviceKind, DeviceModel>>
-  /** Stands the pair's two devices in their spots at once and hides the others. */
-  setPair(pair: DevicePair): void
+  /** Stands the pair's two devices in their spots at once and hides the others; mirrored puts the companion on the left. */
+  setPair(pair: DevicePair, mirrored?: boolean): void
   applyPose(pose: DevicePose): void
   dispose(): void
 }
@@ -95,9 +95,13 @@ export function createDeviceRig(scene: Scene): DeviceRig {
   }
 
   let pair = FIRST_PAIR
+  let mirrored = false
+  // A mirrored pair turns, and sits off centre, the other way.
+  const turnY = () => (mirrored ? -RIG_TURN_Y : RIG_TURN_Y)
 
-  const setPair = (next: DevicePair) => {
+  const setPair = (next: DevicePair, nextMirrored = false) => {
     pair = next
+    mirrored = nextMirrored
     const { main, companion } = PAIR_DEVICES[next]
     for (const kind of DEVICE_KINDS) {
       const shown = kind === main || kind === companion
@@ -105,8 +109,11 @@ export function createDeviceRig(scene: Scene): DeviceRig {
       shadows[kind].mesh.visible = shown
       shadows[kind].setStrength(1)
     }
-    place(main, PAIR_LAYOUT[next].main)
-    place(companion, PAIR_LAYOUT[next].companion)
+    const layout = layoutFor(next, mirrored)
+    place(main, layout.main)
+    place(companion, layout.companion)
+    rig.position.x = mirrored ? -RIG_OFFSET_X : RIG_OFFSET_X
+    rig.rotation.y = turnY()
   }
   setPair(FIRST_PAIR)
 
@@ -116,7 +123,7 @@ export function createDeviceRig(scene: Scene): DeviceRig {
     setPair,
     applyPose(pose) {
       const { main, companion } = PAIR_DEVICES[pair]
-      const companionSpot = PAIR_LAYOUT[pair].companion
+      const companionSpot = layoutFor(pair, mirrored).companion
       laptop.lid.rotation.x = pose.lidAngle
       models[main].group.position.x = pose.mainX
       shadows[main].mesh.position.x = pose.mainX
@@ -126,7 +133,7 @@ export function createDeviceRig(scene: Scene): DeviceRig {
       group.scale.setScalar(companionSpot.scale * lerp(COMPANION_AWAY.scale, 1, presence))
       group.visible = presence > 0.01
       shadows[companion].setStrength(presence)
-      rig.rotation.set(pose.leanX, RIG_TURN_Y + pose.leanY, 0)
+      rig.rotation.set(pose.leanX, turnY() + pose.leanY, 0)
     },
     dispose() {
       for (const kind of DEVICE_KINDS) {

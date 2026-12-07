@@ -16,9 +16,23 @@ export const STILL_SIZE = {
 /** WebP quality, 0..1. */
 export const STILL_QUALITY = 0.9
 
+// The zigzag mirrors the pair on rows with the devices on the left, so each project has a mirrored still too.
+const MIRRORED_SUFFIX = '-mirrored'
+
 /** Where a project's still lives under public/, and the URL the page loads it from. */
-export function stillPath(projectId: string): string {
-  return `/projects/devices/${projectId}.webp`
+export function stillPath(projectId: string, mirrored = false): string {
+  return `/projects/devices/${projectId}${mirrored ? MIRRORED_SUFFIX : ''}.webp`
+}
+
+/** What `npm run stills` renders: a plain and a mirrored still for every project. */
+export function stillKeys(projectIds: readonly string[]): string[] {
+  return projectIds.flatMap((id) => [id, `${id}${MIRRORED_SUFFIX}`])
+}
+
+/** The project and the mirroring a render key stands for. */
+export function parseStillKey(key: string): { projectId: string; mirrored: boolean } {
+  const mirrored = key.endsWith(MIRRORED_SUFFIX)
+  return { projectId: mirrored ? key.slice(0, -MIRRORED_SUFFIX.length) : key, mirrored }
 }
 
 /**
