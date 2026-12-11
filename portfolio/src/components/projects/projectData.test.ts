@@ -67,12 +67,14 @@ const DEVICE_PAIRS: Readonly<Record<string, DevicePair>> = {
 }
 
 // Phone and tablet screenshots taken from the live sites (project-screens,
-// 2026-11-28): phones at 351 x 752, tablets at 1440 x 1080. Flux waits for the
-// user's own shots from inside the app, so it has none yet.
+// 2026-11-28): phones at 351 x 752, tablets at 1440 x 1080. Flux's are the
+// user's own shots from inside the app (its live site shows visitors only a
+// sign-in form); its tablet is a 4:3 crop of a desktop-width shot.
 const PHONE_SHOTS: Readonly<Record<string, string>> = {
   flinki: '/projects/flinki-mobile.webp',
   'unwnd-cafe': '/projects/unwnd-cafe-mobile.webp',
   'maneho-ai': '/projects/maneho-ai-mobile.webp',
+  'flux-fitness-tracker': '/projects/flux-fitness-tracker-mobile.webp',
   cadpractice: '/projects/cadpractice-mobile.webp',
   switchboard: '/projects/switchboard-mobile.webp',
   mythica: '/projects/mythica-mobile.webp',
@@ -81,6 +83,7 @@ const PHONE_SHOTS: Readonly<Record<string, string>> = {
 
 const TABLET_SHOTS: Readonly<Record<string, string>> = {
   'unwnd-cafe': '/projects/unwnd-cafe-tablet.webp',
+  'flux-fitness-tracker': '/projects/flux-fitness-tracker-tablet.webp',
   mythica: '/projects/mythica-tablet.webp',
 }
 

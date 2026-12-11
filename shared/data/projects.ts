@@ -111,6 +111,8 @@ export const featuredProjects: Project[] = [
     role: 'Full-Stack Developer',
     techStack: ['React', 'TypeScript', 'Node.js', 'Firebase'],
     imageUrl: '/projects/flux-fitness-tracker.webp',
+    tabletImageUrl: '/projects/flux-fitness-tracker-tablet.webp',
+    mobileImageUrl: '/projects/flux-fitness-tracker-mobile.webp',
     devices: 'tablet+phone',
     devicesImageUrl: '/projects/devices/flux-fitness-tracker.webp',
     deviceFinish: 'white',
