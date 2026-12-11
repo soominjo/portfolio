@@ -233,9 +233,11 @@ The Projects section shows every project as a zigzag list on desktop and tablet,
     4. Under 520px tall and narrower: the media box hides.
     5. Anything that still doesn't fit: the text block scrolls inside its slide, above the strip. Below 620px tall that includes the buttons on most slides (about 36–78px of text at 375x548, 43–103px at 320x568).
 - **Live stage** (`LiveStage`): one aria-hidden, click-through layer holds the animated backdrop and the lazy 3D `DeviceStage`, laid over the active project's device cell. Every other cell shows its still. One WebGL context and one pair of backdrop canvases, whatever the number of projects.
-  - In the zigzag it sits over the active row's cell. When the row changes it fades out, moves, switches the slide (the pairs swap in place) and fades back in.
+  - In the zigzag it sits over the active row's cell. When the row changes it hides at once, moves, switches the slide (the pairs swap in place) and fades back in once the cell is still.
+  - Before any row is active it takes the first cell's size (`standby`; every zigzag cell is the same size), parked far above the page. The 3D canvas is sized and drawn on load, so the first row doesn't pay for it mid-scroll, and the intro still waits for that row.
   - In the deck it sits over the media box of the slide at rest, and hides while the track scrolls, so the stills move with the finger.
-  - It measures the cell against its container (`placeOver`, re-measured on resize of either) and stays hidden until the box it has belongs to the current cell. `DeviceStage` resizes to its container.
+  - It measures the cell against its container (`placeOver`, re-measured on resize of either) and stays hidden until the box it has belongs to the current cell. While it moves it keeps its last box's size, so the canvas isn't resized on every switch. `DeviceStage` resizes to its container.
+  - Once the first pair is in the scene, `DeviceStage` compiles every device's shaders in the background (`warm`, three's `compileAsync`), so no first frame waits for them.
   - The backdrop draws only inside the live cell, clipped to its rounded box, so its labels never reach the text or the `01 / 11` line.
 - **Devices:** each project stands on one pair of devices, set by `devices`: `laptop+phone`, `laptop+tablet`, `pc+phone` or `tablet+phone` (main device first). All four are modelled in code with three.js (`src/components/three/devices/`, lazy-loaded inside `DecorativeBoundary`) and share one set of materials:
   - **Laptop** and **phone:** an aluminium laptop with keys and a trackpad, and a modern phone with a camera island.

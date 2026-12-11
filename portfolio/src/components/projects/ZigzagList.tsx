@@ -86,7 +86,14 @@ export function ZigzagList({ projects, slides, theme, startIndex, onActiveChange
           })}
         </ol>
       </MotionConfig>
-      <LiveStage container={containerRef} target={active === null ? null : (cells[active] ?? null)} slides={slides} activeIndex={active ?? 0} theme={theme} />
+      <LiveStage
+        container={containerRef}
+        target={active === null ? null : (cells[active] ?? null)}
+        standby={cells[0] ?? null}
+        slides={slides}
+        activeIndex={active ?? 0}
+        theme={theme}
+      />
     </div>
   )
 }

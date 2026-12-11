@@ -97,8 +97,12 @@ export default function DeviceStage({ slides, activeIndex, fallback, className }
     const scene = sceneRef.current
     const slide = slides[activeIndex]
     if (!scene || !slide) return
-    scene.setSlide(slide, { immediate: reduceMotion || !firstSlideShownRef.current })
+    const first = !firstSlideShownRef.current
+    scene.setSlide(slide, { immediate: reduceMotion || first })
     firstSlideShownRef.current = true
+    // Once the first pair is in the scene, link every device's shaders off the
+    // main thread, so no later first frame (a new pair, a new size) waits on them.
+    if (first) void scene.warm()
     scene.prefetch(neighbours(slides, activeIndex))
   }, [slides, activeIndex, reduceMotion])
 

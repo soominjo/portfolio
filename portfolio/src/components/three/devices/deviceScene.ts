@@ -31,6 +31,11 @@ export interface DeviceScene {
   /** Advances animations to `nowMs`; true while anything still moves. */
   update(nowMs: number): boolean
   render(): void
+  /**
+   * Compiles every device's shaders in the background, so the first frame at
+   * full size doesn't stall on them. Never rejects: that frame compiles anyway.
+   */
+  warm(): Promise<void>
   dispose(): void
 }
 
@@ -94,6 +99,13 @@ export function createDeviceScene(canvas: HTMLCanvasElement, options: DeviceScen
     },
     render() {
       renderer.render(scene, camera)
+    },
+    async warm() {
+      try {
+        await renderer.compileAsync(scene, camera)
+      } catch {
+        // A lost context or a missing extension: the first render compiles instead.
+      }
     },
     dispose() {
       feed.dispose()

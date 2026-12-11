@@ -9,6 +9,10 @@ import { placeOver, type StageBox } from './stageBox'
 // zigzag row's fade-up (0.7s) is a transform, which fires no resize.
 const FOLLOW_MS = 1000
 
+// Where the stage waits, at its standby cell's size, before any cell is
+// active: far above the page, so it is out of view and the intro waits too.
+const PARKED_TOP = -100_000
+
 const sameBox = (a: StageBox, b: StageBox) => a.left === b.left && a.top === b.top && a.width === b.width && a.height === b.height
 
 // three.js is heavy, so the devices arrive in their own chunk.
@@ -21,6 +25,12 @@ interface LiveStageProps {
   readonly container: RefObject<HTMLElement | null>
   /** The active project's device cell, or null while there is none yet. */
   readonly target: HTMLElement | null
+  /**
+   * A cell whose size the stage takes, parked out of view, while there is no
+   * target: the 3D canvas then gets its size and first frame early, not as the
+   * first row crosses the middle of the screen.
+   */
+  readonly standby?: HTMLElement | null
   readonly slides: readonly DeviceSlide[]
   readonly activeIndex: number
   readonly theme: Theme
@@ -35,7 +45,7 @@ interface LiveStageProps {
  * another project's cell. Without WebGL it draws nothing; the cells already
  * show their stills.
  */
-export function LiveStage({ container, target, slides, activeIndex, theme, hidden = false }: LiveStageProps) {
+export function LiveStage({ container, target, standby = null, slides, activeIndex, theme, hidden = false }: LiveStageProps) {
   const rootRef = useRef<HTMLDivElement>(null)
   // Where the stage sits, which cell that box was measured from, and whether
   // the cell had stopped moving (two frames alike).
@@ -48,7 +58,8 @@ export function LiveStage({ container, target, slides, activeIndex, theme, hidde
   // still moving into place. The container is read in the frame, not here: on
   // the first mount a parent's ref attaches after this effect runs.
   useLayoutEffect(() => {
-    if (!target) return undefined
+    const cell = target ?? standby
+    if (!cell) return undefined
     let observer: ResizeObserver | null = null
     let frame = 0
     let followUntil = 0
@@ -57,18 +68,19 @@ export function LiveStage({ container, target, slides, activeIndex, theme, hidde
     const measure = () => {
       const host = container.current
       if (!host) return
-      const box = placeOver(host.getBoundingClientRect(), target.getBoundingClientRect())
+      const over = placeOver(host.getBoundingClientRect(), cell.getBoundingClientRect())
+      const box = target ? over : { ...over, top: PARKED_TOP }
       const unchanged = last !== null && sameBox(box, last)
       if (!unchanged || !still) {
         still = unchanged
         last = box
-        setPlacement({ box, cell: target, still })
+        setPlacement({ box, cell, still })
       }
       if (performance.now() < followUntil) frame = requestAnimationFrame(measure)
       if (observer || typeof ResizeObserver !== 'function') return
       observer = new ResizeObserver(follow)
       observer.observe(host)
-      observer.observe(target)
+      observer.observe(cell)
     }
     const follow = () => {
       followUntil = performance.now() + FOLLOW_MS
@@ -80,12 +92,13 @@ export function LiveStage({ container, target, slides, activeIndex, theme, hidde
       cancelAnimationFrame(frame)
       observer?.disconnect()
     }
-  }, [container, target, hidden])
+  }, [container, target, standby, hidden])
 
   // A box measured for another cell doesn't count: the stage stays hidden
-  // until it has moved, and until its cell has come to rest.
+  // until it has moved, and until its cell has come to rest. Meanwhile it
+  // keeps that box's size, so the canvas isn't sized again for every move.
   const ours = target !== null && placement?.cell === target
-  const box = ours ? placement.box : null
+  const box = placement?.box ?? null
   const placed = ours && placement.still
   const showing = placed && !hidden
 

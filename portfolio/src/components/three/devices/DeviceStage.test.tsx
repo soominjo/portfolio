@@ -48,6 +48,7 @@ function createFakeScene(): DeviceScene {
     update: vi.fn(() => false),
     render: vi.fn(),
     dispose: vi.fn(),
+    warm: vi.fn(() => Promise.resolve()),
   }
 }
 
@@ -84,6 +85,16 @@ describe('DeviceStage', () => {
     rerender(stage(1))
     expect(fake.setSlide).toHaveBeenLastCalledWith(SLIDES[1], { immediate: false })
     expect(fake.prefetch).toHaveBeenLastCalledWith([SLIDES[2], SLIDES[0]])
+  })
+
+  // The showcase's live stage is 0x0 until a row takes it; warming on mount
+  // keeps shader linking out of that first frame.
+  it('warms the scene once, after it has its first slide', () => {
+    const { rerender } = render(stage(0))
+    expect(fake.warm).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(fake.setSlide).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(fake.warm).mock.invocationCallOrder[0])
+    rerender(stage(1))
+    expect(fake.warm).toHaveBeenCalledTimes(1)
   })
 
   it('swaps slides at once under reduced motion', () => {

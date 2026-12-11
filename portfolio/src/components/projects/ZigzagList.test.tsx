@@ -9,6 +9,7 @@ import { DESKTOP_ROWS_QUERY, ZigzagList } from './ZigzagList'
 
 interface LiveProps {
   target: HTMLElement | null
+  standby?: HTMLElement | null
   activeIndex: number
   slides: readonly DeviceSlide[]
 }
@@ -94,6 +95,12 @@ describe('ZigzagList', () => {
     renderList()
     await new Promise((resolve) => setTimeout(resolve, 20))
     expect(live.props?.target).toBeNull()
+  })
+
+  // Every cell is the same size, so the canvas is sized once, before any row takes it.
+  it('gives the live stage the first cell to take its size from while no row is active', async () => {
+    renderList()
+    await waitFor(() => expect(live.props?.standby).toBe(within(row('flinki')).getByTestId('device-cell')))
   })
 
   it('hands the live stage the slides it was given, mirrored rows included', () => {

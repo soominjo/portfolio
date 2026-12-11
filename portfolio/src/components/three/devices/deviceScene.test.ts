@@ -10,9 +10,10 @@ interface FakeRenderer {
   setSize: Mock
   render: Mock
   dispose: Mock
+  compileAsync: Mock
 }
 
-const control = vi.hoisted(() => ({ renderers: [] as FakeRenderer[], failRenderer: false }))
+const control = vi.hoisted(() => ({ renderers: [] as FakeRenderer[], failRenderer: false, failCompile: false }))
 
 // Everything in three stays real except the renderer, which needs WebGL.
 vi.mock('three', async (importOriginal) => {
@@ -26,6 +27,7 @@ vi.mock('three', async (importOriginal) => {
     render = vi.fn()
     dispose = vi.fn()
     initTexture = vi.fn()
+    compileAsync = vi.fn(() => (control.failCompile ? Promise.reject(new Error('context lost')) : Promise.resolve(new Set())))
     constructor() {
       if (control.failRenderer) throw new Error('WebGL unavailable')
       control.renderers.push(this)
@@ -121,6 +123,7 @@ describe('createDeviceScene', () => {
   beforeEach(() => {
     control.renderers.length = 0
     control.failRenderer = false
+    control.failCompile = false
   })
 
   it('returns null when WebGL is unavailable', () => {
@@ -452,6 +455,24 @@ describe('createDeviceScene', () => {
     scene.prefetch([BETA, ALPHA])
     expect(loadTexture).toHaveBeenCalledWith('/beta.webp')
     expect(loadTexture).toHaveBeenCalledWith('/alpha-mobile.webp')
+  })
+
+  // A canvas still 0x0 draws nothing, so without this its first frame at full
+  // size waited ~180 ms for the shaders to link, in the middle of a scroll.
+  it('compiles every shader in the background before the first frame needs it', async () => {
+    const { scene } = setup()
+    scene.setSlide(ALPHA, { immediate: true })
+    await scene.warm()
+    const renderer = control.renderers[0]
+    expect(renderer.compileAsync).toHaveBeenCalledTimes(1)
+    expect(renderer.compileAsync.mock.calls[0][0]).toBe(scene.scene)
+    expect(renderer.render).not.toHaveBeenCalled()
+  })
+
+  it('ignores a warm-up that fails, since the first frame compiles anyway', async () => {
+    control.failCompile = true
+    const { scene } = setup()
+    await expect(scene.warm()).resolves.toBeUndefined()
   })
 
   it('disposes the renderer and the textures it loaded', async () => {

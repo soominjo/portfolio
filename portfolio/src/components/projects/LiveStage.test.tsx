@@ -36,17 +36,19 @@ function boxAt(element: HTMLElement, left: number, top: number, width: number, h
 
 interface HarnessProps {
   readonly targetId: string | null
+  readonly standbyId?: string
   readonly hidden?: boolean
   readonly activeIndex?: number
 }
 
 /** A container with two cells; the live stage sits over the one named by targetId. */
-function Harness({ targetId, hidden, activeIndex = 0 }: HarnessProps) {
+function Harness({ targetId, standbyId, hidden, activeIndex = 0 }: HarnessProps) {
   const container = useRef<HTMLDivElement>(null)
   const target = targetId ? document.getElementById(targetId) : null
+  const standby = standbyId ? document.getElementById(standbyId) : null
   return (
     <div ref={container} data-testid="container">
-      <LiveStage container={container} target={target} slides={SLIDES} activeIndex={activeIndex} theme="dark" hidden={hidden} />
+      <LiveStage container={container} target={target} standby={standby} slides={SLIDES} activeIndex={activeIndex} theme="dark" hidden={hidden} />
     </div>
   )
 }
@@ -110,6 +112,37 @@ describe('LiveStage', () => {
     expect(screen.getByTestId('live-stage')).toHaveClass('opacity-0')
     await waitFor(() => expect(screen.getByTestId('live-stage')).toHaveAttribute('data-settled', 'true'))
     expect(screen.getByTestId('live-stage').style.top).toBe('1200px')
+  })
+
+  // Sizing the 3D canvas the first time costs ~140 ms at 1440 wide; a stage
+  // that waited for the first row to cross the middle paid it mid-scroll.
+  it('takes the standby cell\'s size, parked out of view, until it has a target', async () => {
+    cell('cell-standby', 700, 300)
+    const { rerender } = render(<Harness targetId={null} standbyId="cell-standby" />)
+    boxAt(screen.getByTestId('container'), 100, 100, 1200, 4000)
+    rerender(<Harness targetId={null} standbyId="cell-standby" />)
+    await nextFrame()
+    const root = screen.getByTestId('live-stage')
+    expect(root.style.width).toBe('500px')
+    expect(root.style.height).toBe('500px')
+    expect(Number.parseFloat(root.style.top)).toBeLessThan(-10_000)
+    expect(root).toHaveClass('opacity-0')
+    expect(root).toHaveAttribute('data-settled', 'false')
+  })
+
+  it('keeps its size while it moves to a new target, so the canvas is not sized again', async () => {
+    cell('cell-g', 700, 300)
+    cell('cell-h', 700, 1300)
+    const { rerender } = render(<Harness targetId="cell-g" />)
+    boxAt(screen.getByTestId('container'), 100, 100, 1200, 4000)
+    rerender(<Harness targetId="cell-g" />)
+    await waitFor(() => expect(screen.getByTestId('live-stage')).toHaveAttribute('data-settled', 'true'))
+
+    rerender(<Harness targetId="cell-h" activeIndex={1} />)
+    const root = screen.getByTestId('live-stage')
+    expect(root).toHaveClass('opacity-0')
+    expect(root.style.width).toBe('500px')
+    expect(root.style.height).toBe('500px')
   })
 
   it('hides while hidden is true', async () => {
