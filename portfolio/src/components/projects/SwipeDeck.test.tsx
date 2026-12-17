@@ -3,7 +3,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi, t
 import type { Project } from '../../../../shared/types/project'
 import type { DeviceSlide } from '../three/devices/deviceTypes'
 import { toDeviceSlide } from './deviceSlides'
-import { NARROW_QUERY, SHORT_SCREEN_QUERY, SHORT_WIDE_QUERY, SwipeDeck } from './SwipeDeck'
+import { NARROW_QUERY, SHORT_SCREEN_QUERY, SHORT_WIDE_QUERY, SwipeDeck, VERY_SHORT_QUERY } from './SwipeDeck'
 import { ENGINEERING_PROJECT, QA_PROJECT, mockMediaQueries } from './testProjects'
 
 interface LiveProps {
@@ -115,6 +115,26 @@ describe('SwipeDeck', () => {
     expect(scrollTo).toHaveBeenLastCalledWith({ left: 2 * SLIDE_WIDTH, behavior: 'instant' })
   })
 
+  // Tab from the track or the strip reaches the slide on screen, not slide 1.
+  it('lets Tab reach only the buttons of the slide on screen', () => {
+    renderDeck({ startIndex: 1 })
+    expect(within(slide(2)).getByRole('button', { name: 'View more about Switchboard' })).not.toHaveAttribute('tabindex')
+    expect(within(slide(1)).getByRole('button', { name: 'View more about Flinki' })).toHaveAttribute('tabindex', '-1')
+    expect(within(slide(1)).getByRole('link', { name: /Visit site for Flinki/ })).toHaveAttribute('tabindex', '-1')
+    expect(within(slide(3)).getByRole('button', { name: 'View more about CADpractice' })).toHaveAttribute('tabindex', '-1')
+  })
+
+  it('moves the Tab stop along as the deck moves', async () => {
+    renderDeck()
+    expect(within(slide(1)).getByRole('link', { name: /Visit site for Flinki/ })).not.toHaveAttribute('tabindex')
+    act(() => {
+      Object.defineProperty(track(), 'scrollLeft', { configurable: true, writable: true, value: SLIDE_WIDTH })
+      fireEvent.scroll(track())
+    })
+    await waitFor(() => expect(within(slide(2)).getByRole('button', { name: 'View more about Switchboard' })).not.toHaveAttribute('tabindex'))
+    expect(within(slide(1)).getByRole('link', { name: /Visit site for Flinki/ })).toHaveAttribute('tabindex', '-1')
+  })
+
   it('reports the project on screen and updates the Next label as the track scrolls', async () => {
     const { onActiveChange } = renderDeck()
     act(() => {
@@ -218,6 +238,28 @@ describe('SwipeDeck', () => {
     } finally {
       media.restore()
     }
+  })
+
+  // An iPhone SE's deck is 548px tall: the text overflows, and buttons below the stack end up out of view.
+  it('puts the buttons above the stack on phones under 620px tall, so they stay in view', () => {
+    const media = mockMediaQueries({ [VERY_SHORT_QUERY]: true, [SHORT_SCREEN_QUERY]: true })
+    try {
+      renderDeck()
+      const article = within(slide(1)).getByRole('article')
+      const button = within(article).getByRole('button', { name: 'View more about Flinki' })
+      const logo = within(article).getAllByRole('img')[0]
+      expect(button.compareDocumentPosition(logo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    } finally {
+      media.restore()
+    }
+  })
+
+  it('keeps the stack above the buttons on taller phones', () => {
+    renderDeck()
+    const article = within(slide(1)).getByRole('article')
+    const button = within(article).getByRole('button', { name: 'View more about Flinki' })
+    const logo = within(article).getAllByRole('img')[0]
+    expect(button.compareDocumentPosition(logo) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy()
   })
 
   it('opens the details of the project asked for', () => {

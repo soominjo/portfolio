@@ -87,6 +87,45 @@ describe('useDeckScroll', () => {
     await waitFor(() => expect(screen.getByTestId('scrolling')).toHaveTextContent('false'))
   })
 
+  // A finger resting mid-swipe sends no scroll events, which is not the scroll ending.
+  it('keeps scrolling while a finger holds the track still, and settles once it lifts', () => {
+    vi.useFakeTimers()
+    try {
+      render(<Harness />)
+      const track = screen.getByTestId('track')
+      fireEvent.touchStart(track, { touches: [{ clientX: 300 }] })
+      act(() => scrollTrackTo(200))
+      act(() => vi.advanceTimersByTime(1000))
+      expect(screen.getByTestId('scrolling')).toHaveTextContent('true')
+      fireEvent.touchEnd(track, { touches: [] })
+      act(() => vi.advanceTimersByTime(200))
+      expect(screen.getByTestId('scrolling')).toHaveTextContent('false')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  // Each step of a mouse drag is a scroll of its own, and can end with a scrollend.
+  it('keeps scrolling while the mouse button is down, even through a scrollend', () => {
+    vi.useFakeTimers()
+    try {
+      render(<Harness />)
+      const track = screen.getByTestId('track')
+      fireEvent.pointerDown(track, { pointerType: 'mouse', button: 0, pointerId: 1, clientX: 300 })
+      act(() => scrollTrackTo(200))
+      act(() => {
+        fireEvent(track, new Event('scrollend'))
+        vi.advanceTimersByTime(1000)
+      })
+      expect(screen.getByTestId('scrolling')).toHaveTextContent('true')
+      fireEvent.pointerUp(window, { pointerType: 'mouse', button: 0, pointerId: 1 })
+      act(() => vi.advanceTimersByTime(200))
+      expect(screen.getByTestId('scrolling')).toHaveTextContent('false')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('glides to a slide', () => {
     render(<Harness />)
     fireEvent.click(screen.getByRole('button', { name: 'last' }))

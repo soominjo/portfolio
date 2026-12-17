@@ -113,6 +113,29 @@ describe('ProjectPanel layouts', () => {
     expect(screen.getByText('+1 more')).toBeInTheDocument()
   })
 
+  // Two font sizes on one element leave the winner to Tailwind's CSS order, and 11px won:
+  // at 320px the longest meta line then took two lines.
+  it('gives the slide meta line one font size, tighter still under 360px, so it keeps to one line', () => {
+    renderLayout('slide')
+    const meta = screen.getByText(metaLine(ENGINEERING_PROJECT))
+    expect(meta).toHaveClass('text-[10.5px]', 'max-[359px]:tracking-[0.02em]')
+    expect(meta).not.toHaveClass('text-[11px]')
+    expect(meta).not.toHaveClass('tracking-[0.16em]')
+  })
+
+  it('keeps the meta line at 11px with wide spacing in the row layout', () => {
+    renderLayout('row')
+    expect(screen.getByText(metaLine(ENGINEERING_PROJECT))).toHaveClass('text-[11px]', 'tracking-[0.16em]')
+  })
+
+  // At 320px the two buttons need 274px of a 272px row, so Visit site wrapped out of view.
+  it('keeps View more and Visit site on one row on phones under 360px wide', () => {
+    renderLayout('slide')
+    const viewMore = screen.getByRole('button', { name: 'View more about Flinki' })
+    expect(viewMore).toHaveClass('max-[359px]:px-5')
+    expect(viewMore.parentElement).toHaveClass('max-[359px]:gap-2')
+  })
+
   it('sizes the title for phones in the slide layout', () => {
     renderLayout('slide')
     expect(screen.getByRole('heading', { level: 3 }).className).toContain(titleSizeClass('Flinki', 'slide'))

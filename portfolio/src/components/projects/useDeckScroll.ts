@@ -39,7 +39,7 @@ interface DeckScrollOptions {
 export interface DeckScroll {
   /** The slide at rest, or the one the track is nearest while it moves. */
   readonly index: number
-  /** True from the first scroll event until the track comes to rest. */
+  /** True from the first scroll event until the track comes to rest with nothing holding it. */
   readonly scrolling: boolean
   /** Moves to a slide: a glide, or a jump with reduced motion or `smooth` false. */
   readonly goTo: (index: number, smooth?: boolean) => void
@@ -101,6 +101,36 @@ function attachMouseDrag(track: HTMLElement, goTo: (index: number) => void): () 
 }
 
 /**
+ * Tells `onChange` when a finger or the mouse button goes down on the track
+ * (true) and when the last one lets go (false). Touches report through touch
+ * events, because the browser cancels a touch's pointer once it scrolls; the
+ * mouse button can come up anywhere, so its release is heard on the window.
+ */
+function attachHold(track: HTMLElement, onChange: (held: boolean) => void): () => void {
+  const onTouch = (event: TouchEvent) => onChange(event.touches.length > 0)
+  const onDown = (event: PointerEvent) => {
+    if (event.pointerType === 'mouse') onChange(true)
+  }
+  const onUp = (event: PointerEvent) => {
+    if (event.pointerType === 'mouse') onChange(false)
+  }
+  track.addEventListener('touchstart', onTouch, { passive: true })
+  track.addEventListener('touchend', onTouch)
+  track.addEventListener('touchcancel', onTouch)
+  track.addEventListener('pointerdown', onDown)
+  window.addEventListener('pointerup', onUp)
+  window.addEventListener('pointercancel', onUp)
+  return () => {
+    track.removeEventListener('touchstart', onTouch)
+    track.removeEventListener('touchend', onTouch)
+    track.removeEventListener('touchcancel', onTouch)
+    track.removeEventListener('pointerdown', onDown)
+    window.removeEventListener('pointerup', onUp)
+    window.removeEventListener('pointercancel', onUp)
+  }
+}
+
+/**
  * A horizontal snap-scrolling deck: which slide is on screen, whether the
  * track is moving, and ways to move it. Finger swipes, find in page and focus
  * all scroll the track natively; the index follows whatever scrolled it.
@@ -133,21 +163,32 @@ export function useDeckScroll(track: RefObject<HTMLElement | null>, { startIndex
     if (!element) return undefined
     let frame = 0
     let quiet = 0
+    // A finger or mouse still on the track means the scroll isn't over, even if it has paused.
+    let held = false
     const follow = () => setIndex(nearestSlide(element.scrollLeft, restsOf(element)))
     const settle = () => {
       window.clearTimeout(quiet)
+      if (held) return
       setScrolling(false)
       follow()
+    }
+    const waitForQuiet = () => {
+      window.clearTimeout(quiet)
+      quiet = window.setTimeout(settle, QUIET_MS)
     }
     const onScroll = () => {
       setScrolling(true)
       cancelAnimationFrame(frame)
       frame = requestAnimationFrame(follow)
-      window.clearTimeout(quiet)
-      quiet = window.setTimeout(settle, QUIET_MS)
+      waitForQuiet()
     }
     element.addEventListener('scroll', onScroll, { passive: true })
     element.addEventListener('scrollend', settle)
+    const detachHold = attachHold(element, (down) => {
+      const released = held && !down
+      held = down
+      if (released) waitForQuiet()
+    })
     const detachDrag = attachMouseDrag(element, (target) => {
       const landed = scrollToSlide(element, target, !reduceMotion)
       if (reduceMotion) setIndex(landed)
@@ -157,6 +198,7 @@ export function useDeckScroll(track: RefObject<HTMLElement | null>, { startIndex
       window.clearTimeout(quiet)
       element.removeEventListener('scroll', onScroll)
       element.removeEventListener('scrollend', settle)
+      detachHold()
       detachDrag()
     }
   }, [track, reduceMotion])

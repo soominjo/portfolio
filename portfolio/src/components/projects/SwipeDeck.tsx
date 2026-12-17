@@ -15,6 +15,8 @@ export const SHORT_SCREEN_QUERY = '(max-height: 700px)'
 export const SHORT_WIDE_QUERY = '(max-height: 519px) and (min-width: 560px)'
 /** Phones under 360px wide (a 320px iPhone SE): four logos, so the stack keeps to one row (so does a phone held sideways). */
 export const NARROW_QUERY = '(max-width: 359px)'
+/** Phones under 620px tall (an iPhone SE's 548px deck): the buttons go above the stack, so they stay in view. */
+export const VERY_SHORT_QUERY = '(max-height: 619px)'
 
 // QA chips kept to one row on those screens: two, then "+N more".
 const SHORT_MAX_CHIPS = 2
@@ -39,7 +41,8 @@ const PREVIOUS =
  * screen tall. Swipe, drag, ← →, Previous, the Next preview or the dots move
  * it. The bottom strip, left of the chat orb's corner, holds the controls, and
  * no slide content reaches it. Every slide stays readable by screen readers,
- * and focus landing in one brings it into view.
+ * and focus landing in one brings it into view. Tab reaches only the buttons
+ * of the slide on screen, so it never jumps back to slide 1.
  */
 export function SwipeDeck({ projects, slides, theme, startIndex, onActiveChange, onOpenDetails }: ShowcaseLayoutProps) {
   const stageRef = useRef<HTMLDivElement>(null)
@@ -49,6 +52,7 @@ export function SwipeDeck({ projects, slides, theme, startIndex, onActiveChange,
   const shortScreen = useMediaQuery(SHORT_SCREEN_QUERY)
   const shortWide = useMediaQuery(SHORT_WIDE_QUERY)
   const narrow = useMediaQuery(NARROW_QUERY)
+  const veryShort = useMediaQuery(VERY_SHORT_QUERY)
   const count = projects.length
   const atEnd = index === count - 1
   const next = projects[(index + 1) % count]
@@ -83,6 +87,8 @@ export function SwipeDeck({ projects, slides, theme, startIndex, onActiveChange,
                 total={count}
                 layout={shortWide ? 'slide-wide' : 'slide'}
                 stackVisible={i === index}
+                tabbable={i === index}
+                buttonsFirst={veryShort && !shortWide}
                 maxChips={shortScreen ? SHORT_MAX_CHIPS : undefined}
                 maxIcons={narrow || shortWide ? NARROW_MAX_ICONS : undefined}
                 onOpenDetails={onOpenDetails}
