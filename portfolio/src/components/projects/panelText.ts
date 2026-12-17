@@ -45,10 +45,11 @@ const SHORT = '[@media(max-height:700px)]:'
 // A one-word large title (CADpractice) sets about 6.9 times its font size
 // wide, so each step keeps it inside the narrowest column it meets: rows are
 // 340px wide at 1024, 447px at 1280 and 514px at 1440; the two-column text
-// is 276px at 640, 316px at 720 and 356px at 800.
+// is 316px at 720, then 288px at 768 once the side nav arrives, 304px at 800
+// and 336px at 864.
 const TITLE_SIZES: Readonly<Record<PanelDensity, readonly [string, string, string]>> = {
   regular: ['text-5xl xl:text-6xl min-[90rem]:text-7xl', 'text-4xl xl:text-5xl min-[90rem]:text-6xl', 'text-3xl sm:text-4xl xl:text-5xl'],
-  wide: ['text-4xl tab:text-[44px] min-[50rem]:text-5xl', 'text-3xl tab:text-4xl', 'text-3xl tab:text-4xl'],
+  wide: ['text-4xl tab:text-[40px] min-[54rem]:text-5xl', 'text-3xl tab:text-4xl', 'text-3xl tab:text-4xl'],
   slide: [`text-[42px] ${SHORT}text-[36px]`, `text-[32px] ${SHORT}text-[28px]`, `text-[26px] ${SHORT}text-[24px]`],
 }
 
