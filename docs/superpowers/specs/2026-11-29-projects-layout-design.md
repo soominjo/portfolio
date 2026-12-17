@@ -95,7 +95,8 @@ The M2 mockup as approved, with these numbers:
   2. **Under 520px tall and at least 560px wide** (small phones held sideways): the media box hides, as today's tiny fit hides the devices, and the text takes the tablet's two-column arrangement.
   3. **Under 520px tall and narrower:** the media box hides.
   4. **Anything that still doesn't fit** (very large text, 200% zoom): the slide's text block scrolls inside the slide. It never runs under the bottom strip.
-  - Revised after QA attempt 1: under 640px tall, which takes in every phone held sideways, the stack is left out of the slide ("View more" still lists it), and Tab never reaches a slide that isn't on screen. Small phones held sideways are a known limit: the end of the tagline can sit below the fold. DESIGN.md has the current steps.
+  - Revised after QA attempt 1: under 640px tall, which takes in every phone held sideways, the stack is left out of the slide ("View more" still lists it), and Tab never reaches a slide that isn't on screen.
+  - Revised after QA attempt 2: the media box gives way as far as the text needs, with no fixed floor (one left a band of heights just above 520px where the buttons were cut). Where the text still has to scroll, the buttons stay in view: their row sticks to the bottom of the text block, or, held sideways, their column sticks to the top. Held sideways the controls share one row, and a text column taller than its block fades out at the bottom edge instead of being cut. Titles step down under 340px and 300px wide so no word breaks. DESIGN.md has the current steps and the measured limits.
 - **Focus:** a 2px ring, `#f8fafc` on dark and `#0f172a` on light, 3px out, on Previous, Next and the deck.
 
 ### The live stage: one 3D view at a time

@@ -123,6 +123,25 @@ describe('ProjectPanel layouts', () => {
     expect(meta).not.toHaveClass('tracking-[0.16em]')
   })
 
+  // The sideways column is 240px at 560 wide, and the longest meta line sets 245.7px at
+  // 10.5px with no spacing: it took two lines and pushed the title under the controls.
+  it('sets the sideways meta line at 10px, with no spacing under 600px, so it keeps to one line', () => {
+    renderLayout('slide-wide')
+    const meta = screen.getByText(metaLine(ENGINEERING_PROJECT))
+    expect(meta).toHaveClass('text-[10px]', 'tracking-[0.02em]', 'max-[600px]:tracking-normal')
+    expect(meta).not.toHaveClass('text-[10.5px]')
+  })
+
+  // At 568 wide "09 / 11 · QA ENGINEERING" broke into four pieces: every part of the
+  // line shrank and wrapped. Now only the bar in front gives way.
+  it('keeps the index line on one line, letting only its bar shrink', () => {
+    renderLayout('slide-wide', QA_PROJECT)
+    for (const part of ['03', '/ 11', '· QA Engineering']) {
+      expect(screen.getByText(part), part).toHaveClass('shrink-0', 'whitespace-nowrap')
+    }
+    expect(screen.getByText('03').previousElementSibling).toHaveClass('w-12', 'min-w-3')
+  })
+
   it('keeps the meta line at 11px with wide spacing in the row layout', () => {
     renderLayout('row')
     expect(screen.getByText(metaLine(ENGINEERING_PROJECT))).toHaveClass('text-[11px]', 'tracking-[0.16em]')
@@ -186,6 +205,41 @@ describe('ProjectPanel layouts', () => {
   it('keeps the tagline margin in tablet rows, where it sets the columns apart', () => {
     renderLayout('wide')
     expect(screen.getByText(ENGINEERING_PROJECT.tagline)).not.toHaveClass('last:mb-0')
+  })
+
+  // Where a phone slide's text has to scroll (split screen, enlarged text), the buttons
+  // stay whole and in view: their row sticks to the bottom of the scrolling text block,
+  // on the section's own background so the text passes under it.
+  it("keeps the buttons in view while a phone slide's text scrolls under them", () => {
+    renderLayout('slide')
+    const row = screen.getByRole('button', { name: 'View more about Flinki' }).parentElement as HTMLElement
+    expect(row).toHaveClass('sticky', 'bottom-0', 'bg-[#05070f]', 'light:bg-[#f7f9fc]')
+  })
+
+  // Sticking is only painting: the buttons stay after the text in the page, so Tab
+  // order, focus and what a screen reader reads don't change.
+  it('leaves the sticky buttons after the text, in the Tab order as before', () => {
+    renderLayout('slide')
+    const tagline = screen.getByText(ENGINEERING_PROJECT.tagline)
+    const button = screen.getByRole('button', { name: 'View more about Flinki' })
+    expect(tagline.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(button).not.toHaveAttribute('tabindex')
+  })
+
+  it('keeps the button column at the top of a sideways slide while its text scrolls', () => {
+    renderLayout('slide-wide')
+    expect(screen.getByRole('article').querySelector('[data-column="2"]')).toHaveClass('sticky', 'top-0')
+  })
+
+  it('never sticks the buttons in desktop rows', () => {
+    renderLayout('row')
+    expect(screen.getByRole('button', { name: 'View more about Flinki' }).parentElement).not.toHaveClass('sticky')
+  })
+
+  it('never sticks the buttons or their column in tablet rows', () => {
+    renderLayout('wide')
+    expect(screen.getByRole('button', { name: 'View more about Flinki' }).parentElement).not.toHaveClass('sticky')
+    expect(screen.getByRole('article').querySelector('[data-column="2"]')).not.toHaveClass('sticky')
   })
 
   it('sizes the title for its half-width column in the wide layout', () => {

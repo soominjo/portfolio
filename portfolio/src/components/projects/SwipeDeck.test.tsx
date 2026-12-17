@@ -22,6 +22,8 @@ vi.mock('./LiveStage', () => ({
 }))
 
 const SLIDE_WIDTH = 390
+// SHORT_WIDE_QUERY as a Tailwind variant: phones held sideways.
+const SIDEWAYS = '[@media(max-height:519px)_and_(min-width:560px)]:'
 const scrollTo: Mock = vi.fn()
 const originalScrollTo = HTMLElement.prototype.scrollTo
 const offsetLeft = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetLeft')
@@ -187,33 +189,28 @@ describe('SwipeDeck', () => {
   })
 
   // jsdom lays nothing out, so these pin the flex settings a browser sizes with.
-  it('lets the device box give way before the text has to scroll', () => {
+  // A fixed floor (120px up to 700px tall) left a band just above 520px, where the box comes
+  // back: at 360x520 the longest slides needed 17px more than it left, and View more was cut.
+  // The box now gives way as far as the text needs, at every height. At a 64px floor a
+  // 280px-wide phone (a folded Galaxy Fold) still had 1 to 7px too little at 520 and 701 tall.
+  it('lets the device box give way as far as the text needs, at every height', () => {
     renderDeck()
     const cell = within(slide(1)).getByTestId('device-cell')
-    expect(cell).toHaveClass('shrink-[100]', 'min-h-[152px]')
+    expect(cell).toHaveClass('shrink-[100]', 'min-h-12')
+    expect(cell).not.toHaveClass('min-h-[152px]')
+    expect(cell).not.toHaveClass('[@media(max-height:700px)]:min-h-[120px]')
     expect(cell).not.toHaveClass('flex-none')
   })
 
-  // A 360x640 phone needed 17px more than the box gave at 152px, so the buttons ran under the controls.
-  it('lets the device box give way down to 120px on phones up to 700px tall', () => {
-    renderDeck()
-    const cell = within(slide(1)).getByTestId('device-cell')
-    expect(cell).toHaveClass('[@media(max-height:700px)]:min-h-[120px]')
-    expect(cell).not.toHaveClass('[@media(max-height:619px)]:min-h-[120px]')
-  })
-
   // When the text shrank too (1 part to the box's 100) it ended a fraction of a pixel
-  // short: a sliver of scroll, and buttons 3.6px from the controls. Now only the box
-  // shrinks, and the text is capped at what the box leaves at its floor.
+  // short. Only the box shrinks; the text is capped at what the box leaves at its 48px
+  // floor, which only enlarged text reaches.
   it('lets only the device box shrink, so the text never ends a fraction of a pixel short', () => {
     renderDeck()
     const text = within(slide(1)).getByTestId('slide-text')
-    expect(text).toHaveClass(
-      'flex-[1_0_auto]',
-      'max-h-[calc(100%-152px)]',
-      '[@media(min-height:520px)_and_(max-height:700px)]:max-h-[calc(100%-120px)]',
-      '[@media(max-height:519px)]:max-h-full',
-    )
+    expect(text).toHaveClass('flex-[1_0_auto]', 'max-h-[calc(100%-48px)]', '[@media(max-height:519px)]:max-h-full')
+    expect(text).not.toHaveClass('max-h-[calc(100%-152px)]')
+    expect(text).not.toHaveClass('[@media(min-height:520px)_and_(max-height:700px)]:max-h-[calc(100%-120px)]')
     expect(text).not.toHaveClass('flex-auto')
   })
 
@@ -248,6 +245,25 @@ describe('SwipeDeck', () => {
     } finally {
       media.restore()
     }
+  })
+
+  // Held sideways, the two rows of controls took 102px of a 300px-tall screen, and titles
+  // and taglines were cut off. There the controls share one row, and the text gets 44px back.
+  it('puts the controls on one row on phones held sideways, and gives the text the room', () => {
+    renderDeck()
+    const previous = screen.getByRole('button', { name: 'Previous project' })
+    const strip = previous.parentElement?.parentElement as HTMLElement
+    expect(strip).toHaveClass('flex-col', `${SIDEWAYS}flex-row`, `${SIDEWAYS}items-center`, `${SIDEWAYS}gap-2`)
+    expect(previous.parentElement).toHaveClass('flex-none')
+    expect(screen.getByRole('button', { name: /^Next:/ }).parentElement).toHaveClass(`${SIDEWAYS}min-w-0`, `${SIDEWAYS}flex-1`)
+    expect(slide(1)).toHaveClass('pb-[106px]', `${SIDEWAYS}pb-[62px]`)
+  })
+
+  // A sideways slide's text can still be taller than its block. index.css fades the text
+  // column out at the bottom while more of it is below, so no line is cut off at the edge.
+  it('marks the text block for the fade at its bottom edge', () => {
+    renderDeck()
+    expect(within(slide(1)).getByTestId('slide-text')).toHaveClass('deck-text')
   })
 
   // Four chips take two rows on a phone, which a 664px-tall screen has no room for.

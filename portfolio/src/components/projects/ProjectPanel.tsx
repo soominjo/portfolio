@@ -28,10 +28,23 @@ const SLIDE_MAX_ICONS = 5
 // the longest line ("External Project · Full-Stack Developer") stays on one line at 320px.
 const META_ROW = 'text-[11px] tracking-[0.16em]'
 const META_SLIDE = 'text-[10.5px] tracking-[0.1em] max-[379px]:tracking-[0.06em] max-[359px]:tracking-[0.02em]'
+// Sideways the column is 240px at 560 wide, so the type is smaller and unspaced below 600.
+const META_SLIDE_WIDE = 'text-[10px] tracking-[0.02em] max-[600px]:tracking-normal'
+
+// The index line keeps to one line: its words never wrap, and only the bar gives way.
+const INDEX_PART = 'shrink-0 whitespace-nowrap'
 
 // Under 360px wide (only the phone deck renders there) the two buttons need 274px of a
 // 272px row; less padding and a smaller gap keep them on one row with room to spare.
 const BUTTON_ROW = 'flex flex-wrap items-center gap-3 max-[359px]:gap-2'
+
+// Where a phone slide's text has to scroll, its buttons stay in view: upright, the row sticks
+// to the bottom of the text block (the text fades out under it, on the section's own colour);
+// sideways, the button column sticks to the top. This only changes painting: the buttons stay
+// after the text in the page, so Tab order, focus and what a screen reader hears are unchanged.
+const STICKY_ROW =
+  'sticky bottom-0 bg-[#05070f] light:bg-[#f7f9fc] before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-5 before:bg-linear-to-t before:from-[#05070f] light:before:from-[#f7f9fc]'
+const STICKY_COLUMN = 'sticky top-0'
 const VIEW_MORE =
   'btn-glow inline-flex items-center gap-2.5 rounded-lg bg-indigo-600 px-6 max-[359px]:px-5 text-sm font-semibold text-white hover:bg-indigo-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400'
 
@@ -73,18 +86,21 @@ function PanelText({ project, density, titleScale, index, total, titleId }: Pane
 }) {
   const spacing = PANEL_SPACING[density]
   const slide = density === 'slide'
+  const meta = titleScale === 'slide-wide' ? META_SLIDE_WIDE : slide ? META_SLIDE : META_ROW
   return (
     <>
       <p className={`font-mono-label flex items-center gap-3 text-sm text-slate-200 light:text-slate-800 ${spacing.index}`}>
-        <span aria-hidden="true" className="h-0.5 w-12 bg-linear-to-r from-indigo-500 to-cyan-400" />
-        <span>{formatIndex(index + 1)}</span>
-        <span className="text-slate-600 light:text-slate-400">/ {formatIndex(total)}</span>
+        <span aria-hidden="true" className="h-0.5 w-12 min-w-3 bg-linear-to-r from-indigo-500 to-cyan-400" />
+        <span className={INDEX_PART}>{formatIndex(index + 1)}</span>
+        <span className={`${INDEX_PART} text-slate-600 light:text-slate-400`}>/ {formatIndex(total)}</span>
         {slide && (
-          <span className="text-[10px] uppercase tracking-[0.16em] text-indigo-400 light:text-indigo-600">· {categoryLabel(project.category)}</span>
+          <span className={`${INDEX_PART} text-[10px] uppercase tracking-[0.16em] text-indigo-400 light:text-indigo-600`}>
+            · {categoryLabel(project.category)}
+          </span>
         )}
       </p>
       <p
-        className={`font-mono-label uppercase text-slate-500 light:text-slate-600 ${slide ? META_SLIDE : META_ROW} ${spacing.meta}`}
+        className={`font-mono-label uppercase text-slate-500 light:text-slate-600 ${meta} ${spacing.meta}`}
       >
         {metaLine(project)}
       </p>
@@ -101,12 +117,13 @@ function PanelText({ project, density, titleScale, index, total, titleId }: Pane
 }
 
 /** The stack (unless left out), then "View more" and "Visit site". */
-function PanelActions({ project, density, stackVisible, maxChips, maxIcons, tabbable, withStack, onOpenDetails }: PanelPartProps & {
+function PanelActions({ project, density, stackVisible, maxChips, maxIcons, tabbable, withStack, stickyRow, onOpenDetails }: PanelPartProps & {
   stackVisible: boolean
   maxChips: number | undefined
   maxIcons: number | undefined
   tabbable: boolean
   withStack: boolean
+  stickyRow: boolean
   onOpenDetails: (project: Project) => void
 }) {
   const spacing = PANEL_SPACING[density]
@@ -124,7 +141,7 @@ function PanelActions({ project, density, stackVisible, maxChips, maxIcons, tabb
           />
         </div>
       )}
-      <div className={BUTTON_ROW}>
+      <div className={stickyRow ? `${BUTTON_ROW} ${STICKY_ROW}` : BUTTON_ROW}>
         <button
           type="button"
           aria-label={`View more about ${project.title}`}
@@ -160,6 +177,7 @@ export function ProjectPanel(props: ProjectPanelProps) {
       maxIcons={maxIcons}
       tabbable={tabbable}
       withStack={withStack}
+      stickyRow={layout === 'slide'}
       onOpenDetails={onOpenDetails}
     />
   )
@@ -173,7 +191,9 @@ export function ProjectPanel(props: ProjectPanelProps) {
       {twoColumns ? (
         <>
           <div data-column="1">{text}</div>
-          <div data-column="2">{actions}</div>
+          <div data-column="2" className={layout === 'slide-wide' ? STICKY_COLUMN : undefined}>
+            {actions}
+          </div>
         </>
       ) : (
         <>
