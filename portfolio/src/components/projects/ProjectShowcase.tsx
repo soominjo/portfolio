@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Project } from '../../../../shared/types/project'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import type { Theme } from '../../hooks/useTheme'
@@ -34,10 +34,35 @@ export function ProjectShowcase({ projects, theme = 'dark' }: ProjectShowcasePro
   const [active, setActive] = useState(0)
   const [details, setDetails] = useState<Project | null>(null)
   const layout = { projects: ordered, slides, theme, startIndex: active, onActiveChange: setActive, onOpenDetails: setDetails }
+  const wrapperRef = useRef<HTMLDivElement>(null)
+  const onScreen = useRef(false)
+  const shownZigzag = useRef(zigzag)
+
+  useEffect(() => {
+    const wrapper = wrapperRef.current
+    if (!wrapper || typeof IntersectionObserver !== 'function') return undefined
+    const observer = new IntersectionObserver((entries) => {
+      const latest = entries[entries.length - 1]
+      if (latest) onScreen.current = latest.isIntersecting
+    })
+    observer.observe(wrapper)
+    return () => observer.disconnect()
+  }, [])
+
+  // The list is many screens tall and the deck one: turning a phone upright
+  // would leave the page in the sections below, so bring the deck into view.
+  // (The list brings your row into view itself when it takes over.)
+  useLayoutEffect(() => {
+    if (shownZigzag.current === zigzag) return
+    shownZigzag.current = zigzag
+    if (!zigzag && onScreen.current) wrapperRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' })
+  }, [zigzag])
 
   return (
     <>
-      {zigzag ? <ZigzagList {...layout} /> : <SwipeDeck {...layout} />}
+      <div ref={wrapperRef} id="project-showcase">
+        {zigzag ? <ZigzagList {...layout} /> : <SwipeDeck {...layout} />}
+      </div>
       <ProjectDetailsDialog project={details} onClose={() => setDetails(null)} />
     </>
   )

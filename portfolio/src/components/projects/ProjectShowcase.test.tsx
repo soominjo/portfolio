@@ -126,6 +126,34 @@ describe('ProjectShowcase', () => {
     expect(screen.getByRole('button', { name: 'Next: Reviva' })).toBeInTheDocument()
   })
 
+  // A phone held sideways gets the list; turned upright, the list collapses into
+  // one deck and the page would land in the sections below it.
+  it('brings the deck into view when the list was on screen as the window narrowed', async () => {
+    intersection.byId = { 'project-showcase': true }
+    media = mockMediaQueries(DESKTOP)
+    render(<ProjectShowcase projects={PROJECTS} />)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    const scrollIntoView = vi.mocked(Element.prototype.scrollIntoView)
+    scrollIntoView.mockClear()
+
+    media.change(PHONE)
+    await waitFor(() => expect(deck()).toBeInTheDocument())
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'start', behavior: 'instant' })
+    expect(scrollIntoView.mock.contexts.at(-1)).toBe(document.getElementById('project-showcase'))
+  })
+
+  it('leaves the page where it is when the showcase was off screen as the window narrowed', async () => {
+    media = mockMediaQueries(DESKTOP)
+    render(<ProjectShowcase projects={PROJECTS} />)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    const scrollIntoView = vi.mocked(Element.prototype.scrollIntoView)
+    scrollIntoView.mockClear()
+
+    media.change(PHONE)
+    await waitFor(() => expect(deck()).toBeInTheDocument())
+    expect(scrollIntoView).not.toHaveBeenCalled()
+  })
+
   it('keeps an open View more dialog open across the change', async () => {
     media = mockMediaQueries(DESKTOP)
     render(<ProjectShowcase projects={PROJECTS} />)
