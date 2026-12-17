@@ -1,24 +1,44 @@
 import { act, render, screen, waitFor } from '@testing-library/react'
 import { useRef, type ReactNode } from 'react'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { DeviceSlide } from '../three/devices/deviceTypes'
 import { LiveStage } from './LiveStage'
 
-const stage = vi.hoisted(() => ({ props: null as { slides: DeviceSlide[]; activeIndex: number; fallback: ReactNode } | null }))
+interface StageProps {
+  slides: DeviceSlide[]
+  activeIndex: number
+  fallback: ReactNode
+  instant?: boolean
+  onReady?: (index: number) => void
+  onUnavailable?: () => void
+}
 
-// The real stage needs WebGL; this stand-in records what it was given.
-vi.mock('../three/devices/DeviceStage', () => ({
-  default: (props: { slides: DeviceSlide[]; activeIndex: number; fallback: ReactNode }) => {
-    stage.props = props
+// `ready` false holds back the ready report; `webgl` false reports no WebGL.
+const stage = vi.hoisted(() => ({ props: null as StageProps | null, ready: true, webgl: true }))
+
+// The real stage needs WebGL; this stand-in records what it was given and
+// reports its screens ready (or WebGL missing) the way the real one does.
+vi.mock('../three/devices/DeviceStage', async () => {
+  const { useEffect } = await import('react')
+  function FakeDeviceStage(props: StageProps) {
+    const { activeIndex, onReady, onUnavailable } = props
+    useEffect(() => {
+      stage.props = props
+    })
+    useEffect(() => {
+      if (!stage.webgl) onUnavailable?.()
+      else if (stage.ready) onReady?.(activeIndex)
+    }, [activeIndex, onReady, onUnavailable])
     return <div data-testid="device-stage" />
-  },
-}))
+  }
+  return { default: FakeDeviceStage }
+})
 
-const backdrop = vi.hoisted(() => ({ props: null as { projectId: string | undefined; theme: string } | null }))
+const backdrop = vi.hoisted(() => ({ props: null as { projectId: string | undefined; theme: string; instant?: boolean } | null }))
 
 // The real backdrop needs a 2D canvas; this stand-in records what it was given.
 vi.mock('./backdrops/ProjectBackdrop', () => ({
-  ProjectBackdrop: (props: { projectId: string | undefined; theme: string }) => {
+  ProjectBackdrop: (props: { projectId: string | undefined; theme: string; instant?: boolean }) => {
     backdrop.props = props
     return <div data-testid="project-backdrop" />
   },
@@ -66,6 +86,61 @@ function nextFrame() {
 }
 
 describe('LiveStage', () => {
+  afterEach(() => {
+    stage.ready = true
+    stage.webgl = true
+  })
+
+  // The switch it reveals must be over: no old screenshot, finish or scene in the new cell.
+  it('shows only once the 3D stage has the active project\'s screens on', async () => {
+    stage.ready = false
+    cell('cell-ready', 700, 300)
+    const { rerender } = render(<Harness targetId="cell-ready" />)
+    boxAt(screen.getByTestId('container'), 100, 100, 1200, 4000)
+    rerender(<Harness targetId="cell-ready" />)
+    await waitFor(() => expect(screen.getByTestId('live-stage')).toHaveAttribute('data-settled', 'true'))
+    expect(screen.getByTestId('live-stage')).toHaveClass('opacity-0')
+
+    act(() => stage.props?.onReady?.(0))
+    expect(screen.getByTestId('live-stage')).toHaveClass('opacity-100')
+  })
+
+  it('waits again when the project changes, until the new one is ready', async () => {
+    cell('cell-ready-a', 700, 300)
+    const { rerender } = render(<Harness targetId="cell-ready-a" />)
+    boxAt(screen.getByTestId('container'), 100, 100, 1200, 4000)
+    rerender(<Harness targetId="cell-ready-a" />)
+    await waitFor(() => expect(screen.getByTestId('live-stage')).toHaveClass('opacity-100'))
+
+    stage.ready = false
+    rerender(<Harness targetId="cell-ready-a" activeIndex={1} />)
+    await nextFrame()
+    expect(screen.getByTestId('live-stage')).toHaveClass('opacity-0')
+    act(() => stage.props?.onReady?.(1))
+    expect(screen.getByTestId('live-stage')).toHaveClass('opacity-100')
+  })
+
+  it('switches the devices and the backdrop at once, since it switches while hidden', async () => {
+    cell('cell-instant', 0, 0)
+    render(<Harness targetId="cell-instant" />)
+    await screen.findByTestId('device-stage')
+    await screen.findByTestId('project-backdrop')
+    expect(stage.props?.instant).toBe(true)
+    expect(backdrop.props?.instant).toBe(true)
+  })
+
+  // Without WebGL the cells' stills are the view; an opaque backdrop on top would hide one.
+  it('draws nothing without WebGL, not even the backdrop', async () => {
+    stage.webgl = false
+    cell('cell-nogl', 700, 300)
+    const { rerender } = render(<Harness targetId="cell-nogl" />)
+    boxAt(screen.getByTestId('container'), 100, 100, 1200, 4000)
+    rerender(<Harness targetId="cell-nogl" />)
+    await waitFor(() => expect(screen.queryByTestId('project-backdrop')).toBeNull())
+    expect(screen.queryByTestId('device-stage')).toBeNull()
+    expect(screen.getByTestId('live-stage')).toHaveClass('opacity-0')
+  })
+
   it('sizes and positions itself over the target cell', async () => {
     cell('cell-a', 700, 300)
     const { rerender } = render(<Harness targetId={null} />)

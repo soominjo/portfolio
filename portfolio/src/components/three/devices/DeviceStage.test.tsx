@@ -71,6 +71,45 @@ describe('DeviceStage', () => {
     expect(document.querySelector('canvas')).toBeNull()
   })
 
+  it('says so when WebGL is unavailable', async () => {
+    vi.mocked(createDeviceScene).mockReturnValue(null)
+    const onUnavailable = vi.fn()
+    render(<DeviceStage slides={SLIDES} activeIndex={0} fallback={null} onUnavailable={onUnavailable} />)
+    await waitFor(() => expect(onUnavailable).toHaveBeenCalledTimes(1))
+  })
+
+  // The showcase's live stage switches while hidden and must show the end state, not a tween.
+  it('switches every slide at once when told to', () => {
+    const { rerender } = render(<DeviceStage slides={SLIDES} activeIndex={0} fallback={null} instant />)
+    rerender(<DeviceStage slides={SLIDES} activeIndex={1} fallback={null} instant />)
+    expect(fake.setSlide).toHaveBeenLastCalledWith(SLIDES[1], { immediate: true })
+  })
+
+  it('says which slide has its screens on, once they are', async () => {
+    let finish: () => void = () => {}
+    vi.mocked(fake.screensReady).mockImplementation(() => new Promise((resolve) => (finish = () => resolve({ failedUrls: [] }))))
+    const onReady = vi.fn()
+    const { rerender } = render(<DeviceStage slides={SLIDES} activeIndex={0} fallback={null} onReady={onReady} />)
+    await settle()
+    expect(onReady).not.toHaveBeenCalled()
+    await act(async () => finish())
+    expect(onReady).toHaveBeenLastCalledWith(0)
+
+    rerender(<DeviceStage slides={SLIDES} activeIndex={1} fallback={null} onReady={onReady} />)
+    await act(async () => finish())
+    expect(onReady).toHaveBeenLastCalledWith(1)
+  })
+
+  it('never reports a slide it has already moved past', async () => {
+    const finishers: (() => void)[] = []
+    vi.mocked(fake.screensReady).mockImplementation(() => new Promise((resolve) => finishers.push(() => resolve({ failedUrls: [] }))))
+    const onReady = vi.fn()
+    const { rerender } = render(<DeviceStage slides={SLIDES} activeIndex={0} fallback={null} onReady={onReady} />)
+    rerender(<DeviceStage slides={SLIDES} activeIndex={1} fallback={null} onReady={onReady} />)
+    await act(async () => finishers[0]())
+    expect(onReady).not.toHaveBeenCalledWith(0)
+  })
+
   it('creates the scene once and disposes it on unmount', () => {
     const { rerender, unmount } = render(stage(0))
     rerender(stage(1))

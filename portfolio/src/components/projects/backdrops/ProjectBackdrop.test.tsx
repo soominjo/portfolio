@@ -89,6 +89,12 @@ describe('ProjectBackdrop', () => {
     expect(stage.setMotion).toHaveBeenLastCalledWith(false)
   })
 
+  it('switches scenes at once when told to', () => {
+    const { rerender, cellRef } = renderBackdrop({ instant: true })
+    rerender(<ProjectBackdrop projectId="mythica" theme="dark" reduceMotion={false} cellRef={cellRef} instant />)
+    expect(stage.show).toHaveBeenLastCalledWith(PROJECT_BACKDROPS.mythica, { instant: true })
+  })
+
   it('shows no scene for a project without one', () => {
     renderBackdrop({ projectId: 'unknown' })
     expect(stage.show).toHaveBeenCalledWith(null)

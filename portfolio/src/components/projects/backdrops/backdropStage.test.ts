@@ -70,6 +70,16 @@ describe('createBackdropStage', () => {
     expect(painters[0].release).toHaveBeenCalled()
   })
 
+  // The live stage switches projects while it is hidden; a fade would still be
+  // running when it shows, with the old project's scene under the new one.
+  it('switches at once when asked, with nothing left underneath', () => {
+    const { stage, painters, look } = setup()
+    stage.show(FLINKI)
+    stage.show(MYTHICA, { instant: true })
+    expect(look()).toEqual(['0:0', '1:1'])
+    expect(painters[0].release).toHaveBeenCalled()
+  })
+
   it('goes back to an earlier scene on the spare canvas', () => {
     const { stage, painters, look } = setup()
     stage.show(FLINKI)

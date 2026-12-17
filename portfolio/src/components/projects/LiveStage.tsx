@@ -41,15 +41,19 @@ interface LiveStageProps {
 /**
  * The one live view of the showcase: the animated backdrop and the 3D devices
  * of the active project, laid over its device cell. It hides while it moves to
- * a new cell and shows again once it is in place, so a pair never appears in
- * another project's cell. Without WebGL it draws nothing; the cells already
- * show their stills.
+ * a new cell, switches there at once, and shows again once it is in place and
+ * the new project's screens are on, so nothing of one project ever appears in
+ * another project's cell. Without WebGL it draws nothing, not even the
+ * backdrop; the cells already show their stills.
  */
 export function LiveStage({ container, target, standby = null, slides, activeIndex, theme, hidden = false }: LiveStageProps) {
   const rootRef = useRef<HTMLDivElement>(null)
   // Where the stage sits, which cell that box was measured from, and whether
   // the cell had stopped moving (two frames alike).
   const [placement, setPlacement] = useState<{ box: StageBox; cell: HTMLElement; still: boolean } | null>(null)
+  // The slide whose screens the 3D stage last reported on, and whether it has no WebGL.
+  const [readyIndex, setReadyIndex] = useState<number | null>(null)
+  const [unavailable, setUnavailable] = useState(false)
   const reduceMotion = useReducedMotion() ?? false
 
   // Measured from the next frame, once the new cell has laid out, and on every
@@ -100,7 +104,9 @@ export function LiveStage({ container, target, standby = null, slides, activeInd
   const ours = target !== null && placement?.cell === target
   const box = placement?.box ?? null
   const placed = ours && placement.still
-  const showing = placed && !hidden
+  // It also waits for the 3D stage to say the active project's screens are on,
+  // so a screenshot still loading never leaves the last project's picture showing.
+  const showing = placed && !hidden && !unavailable && readyIndex === activeIndex
 
   return (
     <div
@@ -111,16 +117,29 @@ export function LiveStage({ container, target, standby = null, slides, activeInd
       className={`pointer-events-none absolute z-[1] overflow-hidden rounded-2xl ${showing ? 'opacity-100 transition-opacity duration-200 motion-reduce:transition-none' : 'opacity-0 transition-none'}`}
       style={box ?? { left: 0, top: 0, width: 0, height: 0 }}
     >
-      <DecorativeBoundary>
-        <Suspense fallback={null}>
-          <ProjectBackdrop projectId={slides[activeIndex]?.id} theme={theme} reduceMotion={reduceMotion} cellRef={rootRef} />
-        </Suspense>
-      </DecorativeBoundary>
-      <DecorativeBoundary>
-        <Suspense fallback={null}>
-          <DeviceStage slides={slides} activeIndex={activeIndex} fallback={null} className="absolute inset-0" />
-        </Suspense>
-      </DecorativeBoundary>
+      {/* Without WebGL the backdrop would be an opaque scene over the cell's still. */}
+      {unavailable ? null : (
+        <>
+          <DecorativeBoundary>
+            <Suspense fallback={null}>
+              <ProjectBackdrop projectId={slides[activeIndex]?.id} theme={theme} reduceMotion={reduceMotion} cellRef={rootRef} instant />
+            </Suspense>
+          </DecorativeBoundary>
+          <DecorativeBoundary>
+            <Suspense fallback={null}>
+              <DeviceStage
+                slides={slides}
+                activeIndex={activeIndex}
+                fallback={null}
+                className="absolute inset-0"
+                instant
+                onReady={setReadyIndex}
+                onUnavailable={() => setUnavailable(true)}
+              />
+            </Suspense>
+          </DecorativeBoundary>
+        </>
+      )}
     </div>
   )
 }
