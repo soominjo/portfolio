@@ -157,6 +157,14 @@ describe('SwipeDeck', () => {
     expect(live.props?.activeIndex).toBe(1)
   })
 
+  // Mid-swipe the hidden stage follows its cell past the screen's right edge; an
+  // invisible box still widens the page, so the deck clips sideways. Clip, not
+  // hidden: it adds no scroll container.
+  it('keeps the live stage from widening the page while it follows a cell off screen', () => {
+    renderDeck()
+    expect(screen.getByRole('region', { name: 'Featured projects' })).toHaveClass('overflow-x-clip')
+  })
+
   // jsdom lays nothing out, so this pins the flex settings a browser sizes with:
   // the box shrinks a hundred times faster than the text, down to its floor.
   it('lets the device box give way before the text has to scroll', () => {

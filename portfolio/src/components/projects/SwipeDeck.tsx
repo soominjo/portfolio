@@ -58,7 +58,7 @@ export function SwipeDeck({ projects, slides, theme, startIndex, onActiveChange,
   const next = projects[(index + 1) % count]
 
   return (
-    <div ref={stageRef} role="region" aria-roledescription="carousel" aria-label="Featured projects" className="relative h-svh pt-16">
+    <div ref={stageRef} role="region" aria-roledescription="carousel" aria-label="Featured projects" className="relative h-svh overflow-x-clip pt-16">
       <div
         ref={trackRef}
         data-deck-track
