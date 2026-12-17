@@ -253,7 +253,7 @@ The Projects section is a pinned scroll through every project, engineering first
 - **View more:** a native `<dialog>` with the full description, the whole stack as tech badges, and the screenshots. It has no demo links.
 - **Reduced motion:** no intro, no lean, and instant screen and finish changes; jumps skip smooth scrolling. The backdrop shows each scene as a still, finished frame and switches without the cross-fade. The stage still pins.
 - **Screenshots:** WebP files in `public/projects/`, with desktop shots 1440px wide. A 16:10 capture (for example 1440×900) fills the laptop and PC screens without any crop.
-  - **Phone shots** (`<id>-mobile.webp`) are 351×752, the phone screen's shape: the top of the page in a 390×844 phone viewport, scaled down.
+  - **Phone shots** (`<id>-mobile.webp`) are 351×752, the phone screen's shape. They start with a 54px status-bar band in the colour of the page's top edge, then show the top of the page in a 390×784 viewport (an 844-tall phone minus its status bar), scaled down. The 3D phone's camera pill covers rows 17–45 of the top centre, so nothing but the band may sit there.
   - **Tablet shots** (`<id>-tablet.webp`) are 1440×1080, 4:3 in landscape: a 1080×810 tablet viewport at 4/3.
   - After changing any of them, check `screenFocusX` against the new shot, then re-run `npm run stills`.
 
