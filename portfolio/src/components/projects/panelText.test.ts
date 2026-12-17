@@ -64,6 +64,46 @@ describe('titleSizeClass for rows and the two-column layout', () => {
   })
 })
 
+// The sideways phone slide's title column (slide-wide, under 520px tall and
+// 560 to 719px wide), measured in the browser.
+const SIDEWAYS_COLUMNS: ReadonlyArray<readonly [viewport: number, column: number]> = [
+  [560, 240],
+  [568, 244],
+  [599, 259.5],
+  [600, 260],
+  [640, 280],
+  [719, 319.5],
+]
+
+/** The font size a list of pixel text classes, some capped by a max width, gives at a viewport width. */
+function sidewaysFontAt(classes: string, viewport: number): number {
+  let size = 0
+  for (const token of classes.split(' ')) {
+    const match = /^(?:max-\[(\d+)px\]:)?text-\[(\d+)px\]$/.exec(token)
+    // Tailwind's max width variants leave out the width itself (width < cap).
+    if (match && (match[1] === undefined || viewport < Number(match[1]))) size = Number(match[2])
+  }
+  return size
+}
+
+describe('titleSizeClass for the sideways phone slide', () => {
+  // At 568x320 (and 560 wide) Switchboard and CADpractice broke mid-word.
+  it('keeps a one-word title inside its column at every sideways width', () => {
+    const classes = titleSizeClass('CADpractice', 'slide-wide')
+    for (const [viewport, column] of SIDEWAYS_COLUMNS) {
+      expect(sidewaysFontAt(classes, viewport) * ONE_WORD_RATIO, `${viewport}px`).toBeLessThanOrEqual(column)
+    }
+  })
+
+  // It only appears under 520px tall, so it needs no short-screen variant to
+  // compete with, and keeps the short-screen sizes of the upright slide.
+  it('keeps the short-screen slide sizes with no height variants', () => {
+    expect(titleSizeClass('CADpractice', 'slide-wide')).toBe('text-[36px] max-[600px]:text-[32px]')
+    expect(titleSizeClass('Switchboard + more', 'slide-wide')).toBe('text-[28px]')
+    expect(titleSizeClass('Commission Monitoring System', 'slide-wide')).toBe('text-[24px]')
+  })
+})
+
 describe('categoryLabel', () => {
   it('names each category', () => {
     expect(categoryLabel('engineering')).toBe('Engineering')

@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, type MouseEvent } from 'react'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { DeckDots } from './DeckDots'
 import { DeviceCell } from './DeviceCell'
@@ -13,10 +13,14 @@ import { useDeckScroll } from './useDeckScroll'
 export const SHORT_SCREEN_QUERY = '(max-height: 700px)'
 /** Small phones held sideways: no device box, and the text in two columns. */
 export const SHORT_WIDE_QUERY = '(max-height: 519px) and (min-width: 560px)'
-/** Phones under 360px wide (a 320px iPhone SE): four logos, so the stack keeps to one row (so does a phone held sideways). */
+/** Phones under 360px wide (a 320px iPhone SE): four logos, so the stack keeps to one row. */
 export const NARROW_QUERY = '(max-width: 359px)'
-/** Phones under 620px tall (an iPhone SE's 548px deck): the buttons go above the stack, so they stay in view. */
-export const VERY_SHORT_QUERY = '(max-height: 619px)'
+/**
+ * Phones under 640px tall (an iPhone SE's deck is 548px), and so every phone held sideways: the
+ * stack would be cut off or push the buttons out of view, so it's left out. The longest slide at
+ * 360px wide needs 625px for it, with the box at its floor.
+ */
+export const VERY_SHORT_QUERY = '(max-height: 639px)'
 
 // QA chips kept to one row on those screens: two, then "+N more".
 const SHORT_MAX_CHIPS = 2
@@ -24,10 +28,21 @@ const NARROW_MAX_ICONS = 4
 
 // The device box: the phone mockup's height at most, smaller on short screens, gone on very
 // short ones. Where a slide's text needs more room (two rows of chips, a two-line title) the
-// box gives way first, down to 152px (120px under 620px tall); only then does the text scroll.
-// The 700px step is bounded below: Tailwind emits it after the 619px one, so it would win.
+// box gives way first, down to 152px (120px up to 700px tall); only then does the text scroll.
+// The 700px height step is bounded below: Tailwind emits it after the 619px one, so it would win.
 const MEDIA =
-  'mx-4 shrink-[100] min-h-[152px] [@media(max-height:619px)]:min-h-[120px] rounded-2xl h-[clamp(152px,calc(100svh-508px),332px)] [@media(min-height:620px)_and_(max-height:700px)]:h-[clamp(152px,calc(100svh-483px),332px)] [@media(max-height:619px)]:h-[clamp(120px,calc(100svh-483px),332px)] [@media(max-height:519px)]:hidden'
+  'mx-4 shrink-[100] min-h-[152px] [@media(max-height:700px)]:min-h-[120px] rounded-2xl h-[clamp(152px,calc(100svh-508px),332px)] [@media(min-height:620px)_and_(max-height:700px)]:h-[clamp(152px,calc(100svh-483px),332px)] [@media(max-height:619px)]:h-[clamp(120px,calc(100svh-483px),332px)] [@media(max-height:519px)]:hidden'
+
+// The slide's text. Only the box shrinks: the text never does, so it never ends a fraction of
+// a pixel short of its content. It is capped at what the box leaves at its floor (all of it
+// once the box is gone), and scrolls only past that, for very large text or zoom. Its top
+// space steps down with the height; each step is bounded, so the shorter one wins.
+const TEXT =
+  'min-h-0 flex-[1_0_auto] max-h-[calc(100%-152px)] [@media(min-height:520px)_and_(max-height:700px)]:max-h-[calc(100%-120px)] [@media(max-height:519px)]:max-h-full overflow-y-auto px-6 pt-4 [@media(min-height:401px)_and_(max-height:700px)]:pt-3 [@media(max-height:400px)]:pt-2'
+
+// tabindex -1 keeps an off-screen slide's text out of the Tab order, but a press could still
+// focus it, and the slide's focus handler would pull the deck back to it mid-glide.
+const keepPressFocus = (event: MouseEvent) => event.preventDefault()
 
 // The track snaps one slide at a time; a mouse drag turns snapping off until it lets go.
 const TRACK =
@@ -41,8 +56,8 @@ const PREVIOUS =
  * screen tall. Swipe, drag, ← →, Previous, the Next preview or the dots move
  * it. The bottom strip, left of the chat orb's corner, holds the controls, and
  * no slide content reaches it. Every slide stays readable by screen readers,
- * and focus landing in one brings it into view. Tab reaches only the buttons
- * of the slide on screen, so it never jumps back to slide 1.
+ * and focus landing in one brings it into view. Tab reaches only the slide on
+ * screen (its buttons, never another slide's text), so it never jumps away.
  */
 export function SwipeDeck({ projects, slides, theme, startIndex, onActiveChange, onOpenDetails }: ShowcaseLayoutProps) {
   const stageRef = useRef<HTMLDivElement>(null)
@@ -80,7 +95,13 @@ export function SwipeDeck({ projects, slides, theme, startIndex, onActiveChange,
             className="flex w-full flex-none snap-start flex-col pt-3 pb-[106px] [scroll-snap-stop:always]"
           >
             <DeviceCell ref={refs[i]} slide={slides[i]} theme={theme} className={MEDIA} />
-            <div data-testid="slide-text" className="min-h-0 flex-auto overflow-y-auto px-6 pt-4 [@media(max-height:700px)]:pt-3">
+            {/* Chromium lets Tab reach a scrolling box with nothing focusable inside; off screen, these have nothing. */}
+            <div
+              data-testid="slide-text"
+              tabIndex={i === index ? undefined : -1}
+              onMouseDown={i === index ? undefined : keepPressFocus}
+              className={TEXT}
+            >
               <ProjectPanel
                 project={project}
                 index={i}
@@ -88,9 +109,9 @@ export function SwipeDeck({ projects, slides, theme, startIndex, onActiveChange,
                 layout={shortWide ? 'slide-wide' : 'slide'}
                 stackVisible={i === index}
                 tabbable={i === index}
-                buttonsFirst={veryShort && !shortWide}
+                withStack={!veryShort}
                 maxChips={shortScreen ? SHORT_MAX_CHIPS : undefined}
-                maxIcons={narrow || shortWide ? NARROW_MAX_ICONS : undefined}
+                maxIcons={narrow ? NARROW_MAX_ICONS : undefined}
                 onOpenDetails={onOpenDetails}
               />
             </div>

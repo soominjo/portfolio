@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import type { Project } from '../../../../shared/types/project'
 import { LiveSiteLink } from './LiveSiteLink'
-import { categoryLabel, formatIndex, metaLine, PANEL_SPACING, titleSizeClass, type PanelDensity } from './panelText'
+import { categoryLabel, formatIndex, metaLine, PANEL_SPACING, titleSizeClass, type PanelDensity, type TitleScale } from './panelText'
 import { TechStack } from './TechStack'
 
 /**
@@ -12,6 +12,8 @@ import { TechStack } from './TechStack'
 export type PanelLayout = 'row' | 'wide' | 'slide' | 'slide-wide'
 
 const DENSITY: Readonly<Record<PanelLayout, PanelDensity>> = { row: 'regular', wide: 'wide', slide: 'slide', 'slide-wide': 'slide' }
+// The sideways slide keeps the slide's type, but its title has a narrower column.
+const TITLE_SCALE: Readonly<Record<PanelLayout, TitleScale>> = { row: 'regular', wide: 'wide', slide: 'slide', 'slide-wide': 'slide-wide' }
 const COLUMNS: Readonly<Record<PanelLayout, string>> = {
   row: 'max-w-xl',
   slide: 'max-w-xl',
@@ -50,10 +52,10 @@ interface ProjectPanelProps {
    */
   readonly tabbable?: boolean
   /**
-   * Puts "View more" and "Visit site" above the stack, so on short phones
-   * they stay in view and the stack is what scrolls.
+   * False leaves the stack out (phones under 640px tall, held sideways or not,
+   * where it would be cut off); "View more" still lists it.
    */
-  readonly buttonsFirst?: boolean
+  readonly withStack?: boolean
   readonly onOpenDetails: (project: Project) => void
 }
 
@@ -63,7 +65,12 @@ interface PanelPartProps {
 }
 
 /** Number, details line, title and tagline. */
-function PanelText({ project, density, index, total, titleId }: PanelPartProps & { index: number; total: number; titleId: string }) {
+function PanelText({ project, density, titleScale, index, total, titleId }: PanelPartProps & {
+  titleScale: TitleScale
+  index: number
+  total: number
+  titleId: string
+}) {
   const spacing = PANEL_SPACING[density]
   const slide = density === 'slide'
   return (
@@ -83,61 +90,52 @@ function PanelText({ project, density, index, total, titleId }: PanelPartProps &
       </p>
       <h3
         id={titleId}
-        className={`font-display font-bold leading-[1.02] tracking-tight break-words text-white light:text-slate-900 ${spacing.title} ${titleSizeClass(project.title, density)}`}
+        className={`font-display font-bold leading-[1.02] tracking-tight break-words text-white light:text-slate-900 ${spacing.title} ${titleSizeClass(project.title, titleScale)}`}
       >
         {project.title}
       </h3>
-      <p className={`max-w-md leading-relaxed text-slate-300 light:text-slate-600 ${spacing.tagline}`}>{project.tagline}</p>
+      {/* In a sideways slide the tagline ends its column, where a margin is only scroll in the text block. */}
+      <p className={`max-w-md leading-relaxed text-slate-300 light:text-slate-600 ${spacing.tagline} ${slide ? 'last:mb-0' : ''}`}>{project.tagline}</p>
     </>
   )
 }
 
-/** The stack, then "View more" and "Visit site" (or the buttons first). */
-function PanelActions({ project, density, stackVisible, maxChips, maxIcons, tabbable, buttonsFirst, onOpenDetails }: PanelPartProps & {
+/** The stack (unless left out), then "View more" and "Visit site". */
+function PanelActions({ project, density, stackVisible, maxChips, maxIcons, tabbable, withStack, onOpenDetails }: PanelPartProps & {
   stackVisible: boolean
   maxChips: number | undefined
   maxIcons: number | undefined
   tabbable: boolean
-  buttonsFirst: boolean
+  withStack: boolean
   onOpenDetails: (project: Project) => void
 }) {
   const spacing = PANEL_SPACING[density]
-  // The stack's spacing is the gap between the two, so it goes on whichever comes first.
-  const stack = (
-    <div className={buttonsFirst ? undefined : spacing.stack}>
-      <TechStack
-        items={project.techStack}
-        variant={project.category === 'qa' ? 'chips' : 'icons'}
-        visible={stackVisible}
-        maxIcons={maxIcons ?? (density === 'slide' ? SLIDE_MAX_ICONS : undefined)}
-        maxChips={maxChips}
-        tiles={density === 'slide' ? 'small' : 'regular'}
-      />
-    </div>
-  )
-  const buttons = (
-    <div className={`${BUTTON_ROW} ${buttonsFirst ? spacing.stack : ''}`}>
-      <button
-        type="button"
-        aria-label={`View more about ${project.title}`}
-        tabIndex={tabbable ? undefined : -1}
-        onClick={() => onOpenDetails(project)}
-        className={`${VIEW_MORE} ${spacing.button}`}
-      >
-        View more <span aria-hidden="true">&rarr;</span>
-      </button>
-      <LiveSiteLink project={project} className={spacing.button} tabbable={tabbable} />
-    </div>
-  )
-  return buttonsFirst ? (
+  return (
     <>
-      {buttons}
-      {stack}
-    </>
-  ) : (
-    <>
-      {stack}
-      {buttons}
+      {withStack && (
+        <div className={spacing.stack}>
+          <TechStack
+            items={project.techStack}
+            variant={project.category === 'qa' ? 'chips' : 'icons'}
+            visible={stackVisible}
+            maxIcons={maxIcons ?? (density === 'slide' ? SLIDE_MAX_ICONS : undefined)}
+            maxChips={maxChips}
+            tiles={density === 'slide' ? 'small' : 'regular'}
+          />
+        </div>
+      )}
+      <div className={BUTTON_ROW}>
+        <button
+          type="button"
+          aria-label={`View more about ${project.title}`}
+          tabIndex={tabbable ? undefined : -1}
+          onClick={() => onOpenDetails(project)}
+          className={`${VIEW_MORE} ${spacing.button}`}
+        >
+          View more <span aria-hidden="true">&rarr;</span>
+        </button>
+        <LiveSiteLink project={project} className={spacing.button} tabbable={tabbable} />
+      </div>
     </>
   )
 }
@@ -148,11 +146,11 @@ function PanelActions({ project, density, stackVisible, maxChips, maxIcons, tabb
  * second column.
  */
 export function ProjectPanel(props: ProjectPanelProps) {
-  const { project, index, total, layout = 'row', stackVisible = true, maxChips, maxIcons, tabbable = true, buttonsFirst = false, onOpenDetails } = props
+  const { project, index, total, layout = 'row', stackVisible = true, maxChips, maxIcons, tabbable = true, withStack = true, onOpenDetails } = props
   const titleId = useId()
   const density = DENSITY[layout]
   const twoColumns = layout === 'wide' || layout === 'slide-wide'
-  const text = <PanelText project={project} density={density} index={index} total={total} titleId={titleId} />
+  const text = <PanelText project={project} density={density} titleScale={TITLE_SCALE[layout]} index={index} total={total} titleId={titleId} />
   const actions = (
     <PanelActions
       project={project}
@@ -161,7 +159,7 @@ export function ProjectPanel(props: ProjectPanelProps) {
       maxChips={maxChips}
       maxIcons={maxIcons}
       tabbable={tabbable}
-      buttonsFirst={buttonsFirst}
+      withStack={withStack}
       onOpenDetails={onOpenDetails}
     />
   )

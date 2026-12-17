@@ -157,9 +157,35 @@ describe('ProjectPanel layouts', () => {
     const article = screen.getByRole('article')
     expect(article.querySelector('[data-column="2"]')).toContainElement(screen.getByRole('button', { name: 'View more about Flinki' }))
     expect(article).toHaveClass('items-start')
-    expect(screen.getByRole('heading', { level: 3 }).className).toContain(titleSizeClass('Flinki', 'slide'))
+    expect(screen.getByRole('heading', { level: 3 }).className).toContain(titleSizeClass('Flinki', 'slide-wide'))
     expect(screen.getByText('· Engineering')).toBeInTheDocument()
     expect(screen.getByRole('img', { name: 'Flutter' })).toHaveClass('size-[38px]')
+  })
+
+  it('leaves the stack out when asked, with no gap left under the buttons', () => {
+    render(<ProjectPanel project={ENGINEERING_PROJECT} index={0} total={11} layout="slide" withStack={false} onOpenDetails={vi.fn()} />)
+    expect(screen.queryByRole('list', { name: 'Tech stack' })).toBeNull()
+    const row = screen.getByRole('button', { name: 'View more about Flinki' }).parentElement as HTMLElement
+    expect(row.className).not.toMatch(/(^|\s)mb-/)
+  })
+
+  it('shows the stack above the buttons by default', () => {
+    renderLayout('slide')
+    const stack = screen.getByRole('list', { name: 'Tech stack' })
+    const button = screen.getByRole('button', { name: 'View more about Flinki' })
+    expect(stack.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  // In a sideways slide the tagline ends its column, and a margin after it still
+  // counts as overflow in the scrolling text block: 16px of scroll for nothing.
+  it('drops the tagline margin where it ends a column in a phone slide', () => {
+    renderLayout('slide-wide')
+    expect(screen.getByText(ENGINEERING_PROJECT.tagline)).toHaveClass('last:mb-0')
+  })
+
+  it('keeps the tagline margin in tablet rows, where it sets the columns apart', () => {
+    renderLayout('wide')
+    expect(screen.getByText(ENGINEERING_PROJECT.tagline)).not.toHaveClass('last:mb-0')
   })
 
   it('sizes the title for its half-width column in the wide layout', () => {

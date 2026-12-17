@@ -133,6 +133,27 @@ describe('SwipeDeck', () => {
     })
     await waitFor(() => expect(within(slide(2)).getByRole('button', { name: 'View more about Switchboard' })).not.toHaveAttribute('tabindex'))
     expect(within(slide(1)).getByRole('link', { name: /Visit site for Flinki/ })).toHaveAttribute('tabindex', '-1')
+    expect(within(slide(1)).getByTestId('slide-text')).toHaveAttribute('tabindex', '-1')
+    expect(within(slide(2)).getByTestId('slide-text')).not.toHaveAttribute('tabindex')
+  })
+
+  // Chromium lets Tab reach a scrolling box with nothing focusable inside, and the
+  // buttons of slides off screen are out of the Tab order, so their text blocks
+  // took Tab instead, even when they overflowed by a fraction of a pixel.
+  it('keeps the text blocks of slides off screen out of the Tab order', () => {
+    renderDeck({ startIndex: 1 })
+    expect(within(slide(2)).getByTestId('slide-text')).not.toHaveAttribute('tabindex')
+    expect(within(slide(1)).getByTestId('slide-text')).toHaveAttribute('tabindex', '-1')
+    expect(within(slide(3)).getByTestId('slide-text')).toHaveAttribute('tabindex', '-1')
+  })
+
+  // tabindex -1 still lets a press focus the block. Past halfway through a glide, a
+  // press on the outgoing slide's text focused it and pulled the deck back to it.
+  it('keeps a press on the text of a slide off screen from focusing it', () => {
+    renderDeck({ startIndex: 1 })
+    expect(fireEvent.mouseDown(within(slide(1)).getByTestId('slide-text'))).toBe(false)
+    expect(fireEvent.mouseDown(within(slide(3)).getByTestId('slide-text'))).toBe(false)
+    expect(fireEvent.mouseDown(within(slide(2)).getByTestId('slide-text'))).toBe(true)
   })
 
   it('reports the project on screen and updates the Next label as the track scrolls', async () => {
@@ -165,14 +186,35 @@ describe('SwipeDeck', () => {
     expect(screen.getByRole('region', { name: 'Featured projects' })).toHaveClass('overflow-x-clip')
   })
 
-  // jsdom lays nothing out, so this pins the flex settings a browser sizes with:
-  // the box shrinks a hundred times faster than the text, down to its floor.
+  // jsdom lays nothing out, so these pin the flex settings a browser sizes with.
   it('lets the device box give way before the text has to scroll', () => {
     renderDeck()
     const cell = within(slide(1)).getByTestId('device-cell')
-    expect(cell).toHaveClass('shrink-[100]', 'min-h-[152px]', '[@media(max-height:619px)]:min-h-[120px]')
+    expect(cell).toHaveClass('shrink-[100]', 'min-h-[152px]')
     expect(cell).not.toHaveClass('flex-none')
-    expect(within(slide(1)).getByTestId('slide-text')).toHaveClass('flex-auto')
+  })
+
+  // A 360x640 phone needed 17px more than the box gave at 152px, so the buttons ran under the controls.
+  it('lets the device box give way down to 120px on phones up to 700px tall', () => {
+    renderDeck()
+    const cell = within(slide(1)).getByTestId('device-cell')
+    expect(cell).toHaveClass('[@media(max-height:700px)]:min-h-[120px]')
+    expect(cell).not.toHaveClass('[@media(max-height:619px)]:min-h-[120px]')
+  })
+
+  // When the text shrank too (1 part to the box's 100) it ended a fraction of a pixel
+  // short: a sliver of scroll, and buttons 3.6px from the controls. Now only the box
+  // shrinks, and the text is capped at what the box leaves at its floor.
+  it('lets only the device box shrink, so the text never ends a fraction of a pixel short', () => {
+    renderDeck()
+    const text = within(slide(1)).getByTestId('slide-text')
+    expect(text).toHaveClass(
+      'flex-[1_0_auto]',
+      'max-h-[calc(100%-152px)]',
+      '[@media(min-height:520px)_and_(max-height:700px)]:max-h-[calc(100%-120px)]',
+      '[@media(max-height:519px)]:max-h-full',
+    )
+    expect(text).not.toHaveClass('flex-auto')
   })
 
   it('lets long text scroll inside its slide instead of running under the controls', () => {
@@ -237,26 +279,45 @@ describe('SwipeDeck', () => {
     }
   })
 
-  it('shows four logos on small phones held sideways, where the stack has half the width', () => {
-    const media = mockMediaQueries({ [SHORT_WIDE_QUERY]: true, [SHORT_SCREEN_QUERY]: true })
+  // The longest slide at 360px wide (Talent Management System) needs a 625px-tall
+  // phone for its stack, even with the device box at its 120px floor.
+  it('counts phones under 640px tall as too short for the stack', () => {
+    expect(VERY_SHORT_QUERY).toBe('(max-height: 639px)')
+  })
+
+  // A sideways phone 360px tall was a pixel short on three slides.
+  it('trims the space above the text on screens 400px tall or less', () => {
+    renderDeck()
+    const text = within(slide(1)).getByTestId('slide-text')
+    expect(text).toHaveClass('[@media(min-height:401px)_and_(max-height:700px)]:pt-3', '[@media(max-height:400px)]:pt-2')
+    expect(text).not.toHaveClass('[@media(max-height:700px)]:pt-3')
+  })
+
+  // An iPhone SE's deck is 548px tall: the stack below the buttons was cut off by
+  // 15 to 77px. Without it the buttons end the slide; View more still lists the stack.
+  it('leaves the stack out on phones under 640px tall, where it would be cut off', () => {
+    const media = mockMediaQueries({ [VERY_SHORT_QUERY]: true, [SHORT_SCREEN_QUERY]: true })
     try {
-      const wide = { ...ENGINEERING_PROJECT, techStack: ['Flutter', 'Dart', 'React', 'Node.js', 'TypeScript', 'Mapbox'] }
-      render(<SwipeDeck projects={[wide, ...PROJECTS.slice(1)]} slides={SLIDES} theme="dark" startIndex={0} onActiveChange={vi.fn()} onOpenDetails={vi.fn()} />)
-      expect(within(within(slide(1)).getByRole('article')).getAllByRole('img')).toHaveLength(4)
+      renderDeck()
+      const article = within(slide(1)).getByRole('article')
+      expect(within(article).queryByRole('list', { name: 'Tech stack' })).toBeNull()
+      expect(within(article).getByRole('button', { name: 'View more about Flinki' })).toBeInTheDocument()
     } finally {
       media.restore()
     }
   })
 
-  // An iPhone SE's deck is 548px tall: the text overflows, and buttons below the stack end up out of view.
-  it('puts the buttons above the stack on phones under 620px tall, so they stay in view', () => {
-    const media = mockMediaQueries({ [VERY_SHORT_QUERY]: true, [SHORT_SCREEN_QUERY]: true })
+  // Phones held sideways are all under 640px tall. With the stack, the buttons
+  // ended 20px under the controls at 640x300 (browser bars showing), 6px at
+  // 560x380 and 15px at 600x360, and 640x360 had no pixel to spare.
+  it('leaves the stack out on phones held sideways too', () => {
+    const media = mockMediaQueries({ [SHORT_WIDE_QUERY]: true, [VERY_SHORT_QUERY]: true, [SHORT_SCREEN_QUERY]: true })
     try {
       renderDeck()
       const article = within(slide(1)).getByRole('article')
-      const button = within(article).getByRole('button', { name: 'View more about Flinki' })
-      const logo = within(article).getAllByRole('img')[0]
-      expect(button.compareDocumentPosition(logo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(article).toHaveAttribute('data-layout', 'slide-wide')
+      expect(within(article).queryByRole('list', { name: 'Tech stack' })).toBeNull()
+      expect(within(article).getByRole('button', { name: 'View more about Flinki' })).toBeInTheDocument()
     } finally {
       media.restore()
     }
