@@ -43,6 +43,8 @@ export interface BackdropLayout extends Size {
   readonly maskOuter: number
   /** Stacked layouts only: the virtual y where the scene starts to fade, and where it is gone. */
   readonly fade: { readonly from: number; readonly to: number } | null
+  /** How far, in CSS pixels, the box the picture is laid out for sits inside the canvas on every side: 0 unless bled. */
+  readonly inset: number
 }
 
 /** How wide the 3D framing draws the laptop and phone inside a device cell, in CSS pixels. */
@@ -79,6 +81,7 @@ export function computeLayout(stage: Size, cell: Box, stacked: boolean): Backdro
     fade: stacked
       ? { from: toY(cellBottom - stage.height * STACKED_FADE_ABOVE), to: toY(cellBottom + stage.height * STACKED_FADE_BELOW) }
       : null,
+    inset: 0,
   }
 }
 
@@ -97,6 +100,29 @@ export function sceneTransform(layout: BackdropLayout, ratio: number): Transform
   ]
 }
 
+/**
+ * The same picture on a canvas `bleed` px larger on every side: the scene's
+ * scale, mask, fade and glows stay as they were for the box, and every point
+ * moves `bleed` px in, so with the canvas placed `bleed` px out it lands where it was.
+ */
+export function bleedLayout(layout: BackdropLayout, bleed: number): BackdropLayout {
+  const reach = bleed / layout.scale
+  return {
+    ...layout,
+    width: layout.width + bleed * 2,
+    height: layout.height + bleed * 2,
+    anchorX: layout.anchorX + bleed,
+    anchorY: layout.anchorY + bleed,
+    view: { left: layout.view.left - reach, top: layout.view.top - reach, right: layout.view.right + reach, bottom: layout.view.bottom + reach },
+    inset: layout.inset + bleed,
+  }
+}
+
+/** The box the picture is laid out for, in the canvas's CSS pixels: the whole canvas unless bled. */
+export function pictureBox(layout: BackdropLayout): Box {
+  return { left: layout.inset, top: layout.inset, width: layout.width - layout.inset * 2, height: layout.height - layout.inset * 2 }
+}
+
 /** Two layouts that would draw the same picture. */
 export function sameLayout(a: BackdropLayout | null, b: BackdropLayout | null): boolean {
   if (!a || !b) return a === b
@@ -106,6 +132,7 @@ export function sameLayout(a: BackdropLayout | null, b: BackdropLayout | null): 
     a.anchorX === b.anchorX &&
     a.anchorY === b.anchorY &&
     a.scale === b.scale &&
+    a.inset === b.inset &&
     (a.fade === null) === (b.fade === null)
   )
 }

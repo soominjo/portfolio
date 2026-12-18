@@ -11,10 +11,12 @@ describe('Projects', () => {
     expect(container.querySelector('section#projects')).not.toBeNull()
   })
 
+  // jsdom has no matchMedia, so the showcase renders its phone deck here.
   it('introduces the section before the showcase', () => {
     render(<Projects />)
-    expect(screen.getByRole('heading', { level: 2, name: 'Featured Projects' })).toBeInTheDocument()
-    expect(screen.getByRole('list', { name: 'Projects' })).toBeInTheDocument()
+    const heading = screen.getByRole('heading', { level: 2, name: 'Featured Projects' })
+    const showcase = screen.getByRole('region', { name: 'Featured projects' })
+    expect(heading.compareDocumentPosition(showcase) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('shows every featured project', () => {

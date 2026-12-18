@@ -1,6 +1,6 @@
 // Adapted from https://github.com/HamishMW/portfolio (MIT, Copyright (c) 2020 Hamish Williams). See THIRD_PARTY_NOTICES.md.
 import { useInView, useReducedMotion } from 'framer-motion'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createDeviceScene, type DeviceScene } from './deviceScene'
 import type { DeviceSlide } from './deviceTypes'
 
@@ -10,6 +10,12 @@ interface DeviceStageProps {
   /** Shown instead of the canvas when WebGL is unavailable. */
   readonly fallback: ReactNode
   readonly className?: string
+  /** Switches every slide at once, with no tween or cross-fade: for a stage that switches out of sight. */
+  readonly instant?: boolean
+  /** Called with the active index once that slide's screens show their pictures (or placeholders). */
+  readonly onReady?: (index: number) => void
+  /** Called once when WebGL is unavailable and the fallback shows instead. */
+  readonly onUnavailable?: () => void
 }
 
 // How much of the stage must be visible before the lid opens.
@@ -20,21 +26,29 @@ function neighbours(slides: readonly DeviceSlide[], index: number): DeviceSlide[
 }
 
 /**
- * The showcase's 3D laptop and phone. The first slide appears at once and
- * later ones cross-fade; the lid opens the first time the stage is in view;
- * the devices lean toward the cursor. Frames are drawn only while something
- * moves. Reduced motion skips every animation but still swaps the screens.
+ * The showcase's 3D devices: each slide's pair. The first slide appears at
+ * once, and later ones swap their devices in place and cross-fade their
+ * screens (or switch at once, with `instant`); it reports when the active
+ * slide's screens are on; the lid opens the first time the stage is in view; the devices
+ * lean toward the cursor. Frames are drawn only while something moves.
+ * Reduced motion skips every animation but still swaps the screens.
  */
-export default function DeviceStage({ slides, activeIndex, fallback, className }: DeviceStageProps) {
+export default function DeviceStage({ slides, activeIndex, fallback, className, instant = false, onReady, onUnavailable }: DeviceStageProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const sceneRef = useRef<DeviceScene | null>(null)
   const requestFrameRef = useRef<() => void>(() => {})
   const firstSlideShownRef = useRef(false)
   const introPlayedRef = useRef(false)
+  // The latest callbacks, so a new function from the parent never re-runs a slide switch.
+  const reportsRef = useRef({ onReady, onUnavailable })
   const [failed, setFailed] = useState(false)
   const reduceMotion = useReducedMotion() ?? false
   const inView = useInView(containerRef, { amount: IN_VIEW_AMOUNT })
+
+  useLayoutEffect(() => {
+    reportsRef.current = { onReady, onUnavailable }
+  })
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -42,6 +56,7 @@ export default function DeviceStage({ slides, activeIndex, fallback, className }
     const scene = createDeviceScene(canvas, { onChange: () => requestFrameRef.current() })
     if (!scene) {
       setFailed(true)
+      reportsRef.current.onUnavailable?.()
       return
     }
     sceneRef.current = scene
@@ -82,17 +97,37 @@ export default function DeviceStage({ slides, activeIndex, fallback, className }
     }
     fit()
     window.addEventListener('resize', fit)
-    return () => window.removeEventListener('resize', fit)
+    // The showcase's live stage sizes its box after the canvas mounts, and
+    // again when it moves to a cell of another size, so watch the box too.
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(fit) : null
+    observer?.observe(container)
+    return () => {
+      window.removeEventListener('resize', fit)
+      observer?.disconnect()
+    }
   }, [])
 
   useEffect(() => {
     const scene = sceneRef.current
     const slide = slides[activeIndex]
-    if (!scene || !slide) return
-    scene.setSlide(slide, { immediate: reduceMotion || !firstSlideShownRef.current })
+    if (!scene || !slide) return undefined
+    const first = !firstSlideShownRef.current
+    scene.setSlide(slide, { immediate: instant || reduceMotion || first })
     firstSlideShownRef.current = true
+    // Once the first pair is in the scene, link every device's shaders off the
+    // main thread, so no later first frame (a new pair, a new size) waits on them.
+    if (first) void scene.warm()
     scene.prefetch(neighbours(slides, activeIndex))
-  }, [slides, activeIndex, reduceMotion])
+    // Reported only while this slide is still the active one.
+    let current = true
+    const report = () => {
+      if (current) reportsRef.current.onReady?.(activeIndex)
+    }
+    scene.screensReady().then(report, report)
+    return () => {
+      current = false
+    }
+  }, [slides, activeIndex, reduceMotion, instant])
 
   useEffect(() => {
     const scene = sceneRef.current

@@ -58,6 +58,14 @@ Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', {
   value: () => null,
 })
 
+// jsdom lays nothing out, so elements have no scrollTo; the phone deck moves
+// its track with it. Tests that check the calls replace this with a mock.
+Object.defineProperty(Element.prototype, 'scrollTo', {
+  configurable: true,
+  writable: true,
+  value: () => {},
+})
+
 afterEach(() => {
   cleanup()
   reducedMotion.value = false

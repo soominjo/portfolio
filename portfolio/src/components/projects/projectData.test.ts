@@ -1,22 +1,28 @@
 import { describe, expect, it } from 'vitest'
 import { featuredProjects } from '../../../../shared/data/projects'
-import type { Project, ProjectType } from '../../../../shared/types/project'
-import { groupShowcase, orderForShowcase } from './showcaseOrder'
+import type { DevicePair, ProjectType } from '../../../../shared/types/project'
+import { stillPath } from '../../stills/stillSpec'
+import { pairHas } from '../three/devices/devicePairs'
+import { NEXT_LABELS, SHOWCASE_ORDER } from '../../../../shared/data/showcase'
+import { orderForShowcase } from './showcaseOrder'
 
-// The order the user asked for on 2026-11-10.
+// The order the user chose on 2026-11-28 (approved 2026-11-29): one list, 01 to 11.
 const SHOWCASE_IDS = [
   'flinki',
+  'switchboard',
+  'cadpractice',
   'commission-monitoring-system',
   'unwnd-cafe',
   'leads-management-system',
   'maneho-ai',
   'flux-fitness-tracker',
-  'cadpractice',
-  'switchboard',
   'tms',
   'mythica',
   'reviva',
 ]
+
+// Longest title, in characters, that still fits the Next pill on one line.
+const NEXT_LABEL_MAX = 18
 
 // The live sites the user listed on 2026-11-15. CMS and Leads have none, and
 // TMS sits behind a company login, so it has none either.
@@ -47,21 +53,52 @@ const PROJECT_TYPES: Readonly<Record<string, ProjectType>> = {
   reviva: 'external',
 }
 
-type FixtureFields = Partial<Project> & Pick<Project, 'id' | 'category' | 'order'>
+// The pairs in the redesign plan the user approved on 2026-11-27. Commission,
+// Leads and TMS have no live site, so their tablets show a crop of the desktop
+// screenshot; the user decided that crop is final.
+const DEVICE_PAIRS: Readonly<Record<string, DevicePair>> = {
+  flinki: 'laptop+phone',
+  'commission-monitoring-system': 'laptop+tablet',
+  'unwnd-cafe': 'tablet+phone',
+  'leads-management-system': 'laptop+tablet',
+  'maneho-ai': 'pc+phone',
+  'flux-fitness-tracker': 'tablet+phone',
+  cadpractice: 'laptop+phone',
+  switchboard: 'pc+phone',
+  tms: 'laptop+tablet',
+  mythica: 'tablet+phone',
+  reviva: 'pc+phone',
+}
 
-function fixture(fields: FixtureFields): Project {
-  return {
-    title: fields.id,
-    tagline: 'A tagline long enough to pass.',
-    purpose: 'Purpose.',
-    techStack: [],
-    role: 'Developer',
-    type: 'personal',
-    showPhone: true,
-    deviceFinish: 'silver',
-    isFeatured: true,
-    ...fields,
-  }
+// Phone and tablet screenshots taken from the live sites (project-screens,
+// 2026-11-28): phones at 351 x 752, tablets at 1440 x 1080. Flux's are the
+// user's own shots from inside the app (its live site shows visitors only a
+// sign-in form); its tablet is a 4:3 crop of a desktop-width shot.
+const PHONE_SHOTS: Readonly<Record<string, string>> = {
+  flinki: '/projects/flinki-mobile.webp',
+  'unwnd-cafe': '/projects/unwnd-cafe-mobile.webp',
+  'maneho-ai': '/projects/maneho-ai-mobile.webp',
+  'flux-fitness-tracker': '/projects/flux-fitness-tracker-mobile.webp',
+  cadpractice: '/projects/cadpractice-mobile.webp',
+  switchboard: '/projects/switchboard-mobile.webp',
+  mythica: '/projects/mythica-mobile.webp',
+  reviva: '/projects/reviva-mobile.webp',
+}
+
+const TABLET_SHOTS: Readonly<Record<string, string>> = {
+  'unwnd-cafe': '/projects/unwnd-cafe-tablet.webp',
+  'flux-fitness-tracker': '/projects/flux-fitness-tracker-tablet.webp',
+  mythica: '/projects/mythica-tablet.webp',
+}
+
+// Which part of each wide desktop shot the screens keep; the rest use the
+// default centre. CADpractice moved to 0 and Reviva to the centre when their
+// desktop shots were retaken on 2026-11-29: CADpractice's new headline starts
+// further left, and Reviva's redesign is centred.
+const SCREEN_FOCUS: Readonly<Record<string, number>> = {
+  'unwnd-cafe': 0,
+  cadpractice: 0,
+  switchboard: 0.3,
 }
 
 // A lazy glob lists the images under public/ without importing any of them.
@@ -72,48 +109,26 @@ function publicFileExists(url: string): boolean {
   return PUBLIC_FILES.has(`/public${url}`)
 }
 
-describe('orderForShowcase', () => {
-  const shuffled = [
-    fixture({ id: 'q2', category: 'qa', order: 2 }),
-    fixture({ id: 'e2', category: 'engineering', order: 2 }),
-    fixture({ id: 'q1', category: 'qa', order: 1 }),
-    fixture({ id: 'e1', category: 'engineering', order: 1 }),
-  ]
-
-  it('puts engineering before QA and sorts each by order', () => {
-    expect(orderForShowcase(shuffled).map((p) => p.id)).toEqual(['e1', 'e2', 'q1', 'q2'])
-  })
-
-  it('leaves the array it is given untouched', () => {
-    orderForShowcase(shuffled)
-    expect(shuffled.map((p) => p.id)).toEqual(['q2', 'e2', 'q1', 'e1'])
-  })
-})
-
-describe('groupShowcase', () => {
-  it('reports where each category starts and ends', () => {
-    const ordered = [
-      fixture({ id: 'e1', category: 'engineering', order: 1 }),
-      fixture({ id: 'e2', category: 'engineering', order: 2 }),
-      fixture({ id: 'q1', category: 'qa', order: 1 }),
-    ]
-    expect(groupShowcase(ordered)).toEqual([
-      { category: 'engineering', label: 'Engineering', start: 0, end: 2 },
-      { category: 'qa', label: 'QA Engineering', start: 2, end: 3 },
-    ])
-  })
-
-  it('leaves out a category with no projects', () => {
-    const ordered = [fixture({ id: 'q1', category: 'qa', order: 1 })]
-    expect(groupShowcase(ordered)).toEqual([{ category: 'qa', label: 'QA Engineering', start: 0, end: 1 }])
-  })
-})
-
 describe('project data', () => {
   const ordered = orderForShowcase(featuredProjects)
+  const featuredIds = featuredProjects.map((p) => p.id)
 
   it('follows the agreed showcase order', () => {
     expect(ordered.map((p) => p.id)).toEqual(SHOWCASE_IDS)
+  })
+
+  it('lists every featured project in the showcase order once, and nothing else', () => {
+    expect([...SHOWCASE_ORDER].sort()).toEqual([...featuredIds].sort())
+    expect(new Set(SHOWCASE_ORDER).size).toBe(SHOWCASE_ORDER.length)
+  })
+
+  it('gives every long title a short name for the Next button', () => {
+    const missing = featuredProjects.filter((p) => p.title.length > NEXT_LABEL_MAX && !NEXT_LABELS[p.id]).map((p) => p.id)
+    expect(missing).toEqual([])
+  })
+
+  it('keeps short names to featured projects', () => {
+    for (const id of Object.keys(NEXT_LABELS)) expect(featuredIds, id).toContain(id)
   })
 
   it('gives every project a one-line tagline', () => {
@@ -124,14 +139,13 @@ describe('project data', () => {
     }
   })
 
-  it('shows a phone for every project except CMS and Leads', () => {
-    const withoutPhone = featuredProjects.filter((p) => !p.showPhone).map((p) => p.id)
-    expect(withoutPhone.sort()).toEqual(['commission-monitoring-system', 'leads-management-system'])
+  it('gives each project the device pair from the plan', () => {
+    expect(Object.fromEntries(featuredProjects.map((p) => [p.id, p.devices]))).toEqual(DEVICE_PAIRS)
   })
 
-  it('never puts the same finish on neighbouring projects', () => {
+  it('never puts the same device pair on neighbouring projects', () => {
     ordered.slice(1).forEach((project, i) => {
-      expect(project.deviceFinish, project.id).not.toBe(ordered[i].deviceFinish)
+      expect(project.devices, project.id).not.toBe(ordered[i].devices)
     })
   })
 
@@ -143,8 +157,28 @@ describe('project data', () => {
     }
   })
 
-  it('gives mobile screenshots only to projects that show a phone', () => {
-    const misplaced = featuredProjects.filter((p) => p.mobileImageUrl && !p.showPhone).map((p) => p.id)
+  it('sets the crop focus the screenshots were checked with', () => {
+    const focused = featuredProjects.filter((p) => p.screenFocusX !== undefined).map((p) => [p.id, p.screenFocusX])
+    expect(Object.fromEntries(focused)).toEqual(SCREEN_FOCUS)
+  })
+
+  it('shows each phone the screenshot taken for it', () => {
+    const phones = featuredProjects.filter((p) => p.mobileImageUrl).map((p) => [p.id, p.mobileImageUrl])
+    expect(Object.fromEntries(phones)).toEqual(PHONE_SHOTS)
+  })
+
+  it('shows each tablet the screenshot taken for it', () => {
+    const tablets = featuredProjects.filter((p) => p.tabletImageUrl).map((p) => [p.id, p.tabletImageUrl])
+    expect(Object.fromEntries(tablets)).toEqual(TABLET_SHOTS)
+  })
+
+  it('gives phone screenshots only to projects with a phone', () => {
+    const misplaced = featuredProjects.filter((p) => p.mobileImageUrl && !pairHas(p.devices, 'phone')).map((p) => p.id)
+    expect(misplaced).toEqual([])
+  })
+
+  it('gives tablet screenshots only to projects with a tablet', () => {
+    const misplaced = featuredProjects.filter((p) => p.tabletImageUrl && !pairHas(p.devices, 'tablet')).map((p) => p.id)
     expect(misplaced).toEqual([])
   })
 
@@ -163,8 +197,21 @@ describe('project data', () => {
     expect(linked).toEqual(LIVE_URLS)
   })
 
-  it('points every screenshot at a file in public/', () => {
-    const urls = featuredProjects.flatMap((p) => [p.imageUrl, p.mobileImageUrl]).filter((url) => url !== undefined)
+  it('gives every project the still of its devices that `npm run stills` renders', () => {
+    for (const project of featuredProjects) {
+      expect(project.devicesImageUrl, project.id).toBe(stillPath(project.id))
+    }
+  })
+
+  it('has a mirrored still for every project, for zigzag rows with the devices on the left', () => {
+    const missing = featuredProjects.filter((p) => !publicFileExists(stillPath(p.id, true))).map((p) => p.id)
+    expect(missing).toEqual([])
+  })
+
+  it('points every screenshot and still at a file in public/', () => {
+    const urls = featuredProjects
+      .flatMap((p) => [p.imageUrl, p.tabletImageUrl, p.mobileImageUrl, p.devicesImageUrl])
+      .filter((url) => url !== undefined)
     expect(urls.length).toBeGreaterThan(featuredProjects.length)
     for (const url of urls) {
       expect(publicFileExists(url), url).toBe(true)

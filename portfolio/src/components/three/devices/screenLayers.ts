@@ -10,6 +10,8 @@ export interface ScreenLayers {
   setFade(t: number): void
   /** Makes the faded-in texture the base and clears the top layer. */
   commit(): void
+  /** Takes both textures off, so the screen goes dark. */
+  clear(): void
   /** Textures currently on screen, base first. */
   displayed(): readonly Texture[]
   dispose(): void
@@ -60,6 +62,10 @@ export function createScreenLayers(geometry: BufferGeometry, name: string): Scre
     commit() {
       if (top.material.map === null) return
       setLayer(base, top.material.map, 1)
+      setLayer(top, null, 0)
+    },
+    clear() {
+      setLayer(base, null, 0)
       setLayer(top, null, 0)
     },
     displayed() {

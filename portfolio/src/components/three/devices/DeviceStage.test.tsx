@@ -1,5 +1,6 @@
 import { act, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { DevicePair } from '../../../../../shared/types/project'
 import { intersection, reducedMotion } from '../../../test/controls'
 import DeviceStage from './DeviceStage'
 import { createDeviceScene, type DeviceScene } from './deviceScene'
@@ -19,11 +20,21 @@ function settle() {
   })
 }
 
-function slide(id: string, showPhone = true): DeviceSlide {
-  return { id, label: id, desktopUrl: `/${id}.webp`, mobileUrl: null, showPhone, finish: 'silver', desktopFocusX: 0.5 }
+function slide(id: string, devices: DevicePair = 'laptop+phone'): DeviceSlide {
+  return {
+    id,
+    label: id,
+    devices,
+    desktopUrl: `/${id}.webp`,
+    tabletUrl: null,
+    mobileUrl: null,
+    stillUrl: null,
+    finish: 'silver',
+    desktopFocusX: 0.5,
+  }
 }
 
-const SLIDES = [slide('one'), slide('two', false), slide('three')]
+const SLIDES = [slide('one'), slide('two', 'laptop+tablet'), slide('three')]
 
 function createFakeScene(): DeviceScene {
   return {
@@ -31,11 +42,13 @@ function createFakeScene(): DeviceScene {
     resize: vi.fn(),
     setSlide: vi.fn(),
     prefetch: vi.fn(),
+    screensReady: vi.fn(() => Promise.resolve({ failedUrls: [] })),
     playIntro: vi.fn(),
     setPointer: vi.fn(),
     update: vi.fn(() => false),
     render: vi.fn(),
     dispose: vi.fn(),
+    warm: vi.fn(() => Promise.resolve()),
   }
 }
 
@@ -58,6 +71,45 @@ describe('DeviceStage', () => {
     expect(document.querySelector('canvas')).toBeNull()
   })
 
+  it('says so when WebGL is unavailable', async () => {
+    vi.mocked(createDeviceScene).mockReturnValue(null)
+    const onUnavailable = vi.fn()
+    render(<DeviceStage slides={SLIDES} activeIndex={0} fallback={null} onUnavailable={onUnavailable} />)
+    await waitFor(() => expect(onUnavailable).toHaveBeenCalledTimes(1))
+  })
+
+  // The showcase's live stage switches while hidden and must show the end state, not a tween.
+  it('switches every slide at once when told to', () => {
+    const { rerender } = render(<DeviceStage slides={SLIDES} activeIndex={0} fallback={null} instant />)
+    rerender(<DeviceStage slides={SLIDES} activeIndex={1} fallback={null} instant />)
+    expect(fake.setSlide).toHaveBeenLastCalledWith(SLIDES[1], { immediate: true })
+  })
+
+  it('says which slide has its screens on, once they are', async () => {
+    let finish: () => void = () => {}
+    vi.mocked(fake.screensReady).mockImplementation(() => new Promise((resolve) => (finish = () => resolve({ failedUrls: [] }))))
+    const onReady = vi.fn()
+    const { rerender } = render(<DeviceStage slides={SLIDES} activeIndex={0} fallback={null} onReady={onReady} />)
+    await settle()
+    expect(onReady).not.toHaveBeenCalled()
+    await act(async () => finish())
+    expect(onReady).toHaveBeenLastCalledWith(0)
+
+    rerender(<DeviceStage slides={SLIDES} activeIndex={1} fallback={null} onReady={onReady} />)
+    await act(async () => finish())
+    expect(onReady).toHaveBeenLastCalledWith(1)
+  })
+
+  it('never reports a slide it has already moved past', async () => {
+    const finishers: (() => void)[] = []
+    vi.mocked(fake.screensReady).mockImplementation(() => new Promise((resolve) => finishers.push(() => resolve({ failedUrls: [] }))))
+    const onReady = vi.fn()
+    const { rerender } = render(<DeviceStage slides={SLIDES} activeIndex={0} fallback={null} onReady={onReady} />)
+    rerender(<DeviceStage slides={SLIDES} activeIndex={1} fallback={null} onReady={onReady} />)
+    await act(async () => finishers[0]())
+    expect(onReady).not.toHaveBeenCalledWith(0)
+  })
+
   it('creates the scene once and disposes it on unmount', () => {
     const { rerender, unmount } = render(stage(0))
     rerender(stage(1))
@@ -72,6 +124,16 @@ describe('DeviceStage', () => {
     rerender(stage(1))
     expect(fake.setSlide).toHaveBeenLastCalledWith(SLIDES[1], { immediate: false })
     expect(fake.prefetch).toHaveBeenLastCalledWith([SLIDES[2], SLIDES[0]])
+  })
+
+  // The showcase's live stage is 0x0 until a row takes it; warming on mount
+  // keeps shader linking out of that first frame.
+  it('warms the scene once, after it has its first slide', () => {
+    const { rerender } = render(stage(0))
+    expect(fake.warm).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(fake.setSlide).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(fake.warm).mock.invocationCallOrder[0])
+    rerender(stage(1))
+    expect(fake.warm).toHaveBeenCalledTimes(1)
   })
 
   it('swaps slides at once under reduced motion', () => {
@@ -111,6 +173,33 @@ describe('DeviceStage', () => {
       window.dispatchEvent(new Event('resize'))
     })
     expect(fake.resize).toHaveBeenLastCalledWith(640, 400)
+  })
+
+  it('resizes the scene when its container resizes', () => {
+    let notify: ResizeObserverCallback = () => {}
+    const observe = vi.fn()
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: ResizeObserverCallback) {
+          notify = callback
+        }
+        observe = observe
+        unobserve() {}
+        disconnect() {}
+      },
+    )
+    try {
+      const { container } = render(stage())
+      const box = container.firstElementChild as HTMLElement
+      expect(observe).toHaveBeenCalledWith(box)
+      Object.defineProperty(box, 'clientWidth', { configurable: true, value: 500 })
+      Object.defineProperty(box, 'clientHeight', { configurable: true, value: 500 })
+      act(() => notify([], {} as ResizeObserver))
+      expect(fake.resize).toHaveBeenLastCalledWith(500, 500)
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 
   it('leans toward the pointer while in view', async () => {

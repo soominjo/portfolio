@@ -1,8 +1,8 @@
 import type { Palette, ProjectBackdrop, Rgb, SceneId, Tint } from './backdropTypes'
 
 // Which scene each project shows behind its devices, in colours taken from the
-// project's own screenshot. A project missing from here keeps the plain rings
-// (StageBackground). Picked by the user on 2026-11-12 to 2026-11-15; see
+// project's own screenshot. A project missing from here shows only its cell's
+// neutral glow (cellGlow). Picked by the user on 2026-11-12 to 2026-11-15; see
 // docs/superpowers/specs/2026-11-15-project-backdrops-design.md.
 
 const tint = (red: number, green: number, blue: number, alpha: number): Tint => ({ rgb: [red, green, blue], alpha })

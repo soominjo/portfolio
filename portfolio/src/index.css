@@ -7,6 +7,12 @@
    get the phone menu instead, as on hamishw.com. */
 @custom-variant desk (@media (min-width: 48rem) and (min-height: 43rem));
 
+/* "tab" (720px): from here Featured Projects is the zigzag list; below it,
+   the phone swipe deck. The iPad mini held upright (744px) gets the list. */
+@theme {
+  --breakpoint-tab: 45rem;
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
@@ -421,6 +427,45 @@
 
 @keyframes chat-halo {
   50% { transform: scale(1.12); opacity: 0.55; }
+}
+
+/* The phone deck's Next pill: a new preview fades up into place (NextProjectButton). */
+@keyframes next-in {
+  from { opacity: 0; transform: translateY(4px); }
+}
+
+/* A phone deck slide held sideways (SwipeDeck's SHORT_WIDE_QUERY): where its text column is
+   taller than the text block, the column fades out at the bottom while more of it is below,
+   so no line is cut off at the edge above the controls. The button column (the right half)
+   stays crisp. The fade goes as the text scrolls to its end; with nothing to scroll there's
+   no fade. Browsers without scroll-driven animations keep it on. */
+@property --deck-fade {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes deck-fade-out {
+  from { --deck-fade: 20px; }
+  to { --deck-fade: 0px; }
+}
+
+@media (max-height: 519px) and (min-width: 560px) {
+  .deck-text {
+    mask-image: linear-gradient(to bottom, #000 calc(100% - var(--deck-fade)), transparent), linear-gradient(#000, #000);
+    mask-position: left top, right top;
+    mask-size: 50% 100%;
+    mask-repeat: no-repeat;
+    animation: deck-fade-out linear both;
+    animation-timeline: scroll(self);
+  }
+
+  @supports not (animation-timeline: scroll()) {
+    .deck-text {
+      --deck-fade: 20px;
+      animation: none;
+    }
+  }
 }
 
 /* Holds the orb's place until WebGL draws it, and stands in without WebGL. */

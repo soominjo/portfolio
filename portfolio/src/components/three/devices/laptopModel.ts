@@ -1,17 +1,6 @@
-import {
-  BoxGeometry,
-  CylinderGeometry,
-  Group,
-  InstancedMesh,
-  Matrix4,
-  Mesh,
-  PlaneGeometry,
-  Quaternion,
-  Vector3,
-  type BufferGeometry,
-  type Material,
-} from 'three'
+import { CylinderGeometry, Group, Mesh, PlaneGeometry, type BufferGeometry } from 'three'
 import type { DeviceMaterials } from './deviceMaterials'
+import { createKeys, type KeyLayout } from './keyboard'
 import { createRoundedPlane, createRoundedSlab } from './roundedRect'
 import { createScreenLayers, type ScreenLayers } from './screenLayers'
 
@@ -40,45 +29,17 @@ export interface LaptopModel {
 }
 
 const CORNER_RADIUS = 0.14
-// Keyboard layout in key widths: a short function row, four full rows, and a
-// bottom row with a wide space bar. Every row spans 14 key widths.
-const KEY_ROWS: readonly (readonly number[])[] = [
-  Array(14).fill(1),
-  Array(14).fill(1),
-  Array(14).fill(1),
-  Array(14).fill(1),
-  Array(14).fill(1),
-  [1, 1, 1, 1.25, 5.5, 1.25, 1, 1, 1],
-]
-const KEY_PITCH_X = 0.185
-const KEY_PITCH_Z = 0.17
-const KEY_GAP = 0.03
-const KEY_HEIGHT = 0.012
-const KEYBOARD_START_Z = -0.82
-const FUNCTION_ROW_DEPTH = 0.6
+const KEYS: KeyLayout = {
+  pitchX: 0.185,
+  pitchZ: 0.17,
+  gap: 0.03,
+  height: 0.012,
+  baseY: LAPTOP.baseThickness,
+  startZ: -0.82,
+  functionRowDepth: 0.6,
+}
 // The bottom bezel is a little taller than the top one, as on real laptops.
 const SCREEN_LIFT = 0.04
-
-function createKeys(material: Material): InstancedMesh {
-  const count = KEY_ROWS.reduce((total, row) => total + row.length, 0)
-  const keys = new InstancedMesh(new BoxGeometry(1, 1, 1), material, count)
-  const matrix = new Matrix4()
-  const rotation = new Quaternion()
-  let index = 0
-  KEY_ROWS.forEach((row, rowIndex) => {
-    const depth = (rowIndex === 0 ? FUNCTION_ROW_DEPTH : 1) * KEY_PITCH_Z - KEY_GAP
-    const z = KEYBOARD_START_Z + (rowIndex + 0.5) * KEY_PITCH_Z
-    let x = (-14 * KEY_PITCH_X) / 2
-    for (const units of row) {
-      const width = units * KEY_PITCH_X
-      const position = new Vector3(x + width / 2, LAPTOP.baseThickness + KEY_HEIGHT / 2, z)
-      keys.setMatrixAt(index++, matrix.compose(position, rotation, new Vector3(width - KEY_GAP, KEY_HEIGHT, depth)))
-      x += width
-    }
-  })
-  keys.instanceMatrix.needsUpdate = true
-  return keys
-}
 
 function createBase(materials: DeviceMaterials, track: <T extends BufferGeometry>(g: T) => T): Mesh[] {
   const base = track(createRoundedSlab(LAPTOP.width, LAPTOP.depth, CORNER_RADIUS, LAPTOP.baseThickness))
@@ -127,7 +88,7 @@ export function createLaptop(materials: DeviceMaterials): LaptopModel {
 
   const group = new Group()
   group.name = 'laptop'
-  const keys = createKeys(materials.keys)
+  const keys = createKeys(materials.keys, KEYS)
   geometries.push(keys.geometry)
   const { lid, screen } = createLid(materials, track)
   group.add(...createBase(materials, track), keys, lid)

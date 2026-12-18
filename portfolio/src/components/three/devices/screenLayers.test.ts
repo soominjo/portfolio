@@ -52,6 +52,17 @@ describe('createScreenLayers', () => {
     expect(layer(layers, 'top').visible).toBe(false)
   })
 
+  it('clears both layers, so the screen goes dark', () => {
+    const layers = createScreenLayers(geometry, 'screen')
+    layers.show(new Texture())
+    layers.show(new Texture())
+    layers.clear()
+    expect(layers.displayed()).toEqual([])
+    expect(layer(layers, 'base').material.map).toBeNull()
+    expect(layer(layers, 'top').material.map).toBeNull()
+    expect(layer(layers, 'base').visible).toBe(false)
+  })
+
   it('draws unlit and untoned so screenshots keep their colours', () => {
     const material = layer(createScreenLayers(geometry, 'screen'), 'base').material
     expect(material).toBeInstanceOf(MeshBasicMaterial)

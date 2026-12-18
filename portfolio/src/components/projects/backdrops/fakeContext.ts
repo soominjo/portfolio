@@ -6,6 +6,8 @@ export interface FakeContext {
   readonly ctx: CanvasRenderingContext2D
   /** Names of the drawing methods called, in order. */
   readonly calls: string[]
+  /** The same calls with their arguments, for checking where something is drawn. */
+  readonly ops: { readonly name: string; readonly args: readonly unknown[] }[]
   /** Every string passed to fillText. */
   readonly texts: string[]
   readonly count: (method: string) => number
@@ -29,6 +31,7 @@ const INITIAL_STATE: Readonly<Record<string, unknown>> = {
 
 export function fakeContext(canvas: unknown = null): FakeContext {
   const calls: string[] = []
+  const ops: { readonly name: string; readonly args: readonly unknown[] }[] = []
   const texts: string[] = []
   const state: Record<string | symbol, unknown> = { ...INITIAL_STATE }
   const saved: Record<string | symbol, unknown>[] = []
@@ -61,12 +64,14 @@ export function fakeContext(canvas: unknown = null): FakeContext {
       if (typeof prop === 'string' && prop in special) {
         return (...args: never[]) => {
           calls.push(prop)
+          ops.push({ name: prop, args })
           return special[prop](...args)
         }
       }
       if (prop in target) return target[prop]
-      return () => {
+      return (...args: unknown[]) => {
         calls.push(String(prop))
+        ops.push({ name: String(prop), args })
       }
     },
     set(target, prop, value) {
@@ -79,6 +84,7 @@ export function fakeContext(canvas: unknown = null): FakeContext {
   return {
     ctx,
     calls,
+    ops,
     texts,
     count: (method) => calls.filter((name) => name === method).length,
     lineDash: () => dash,

@@ -1,5 +1,5 @@
 import type { Theme } from '../../../hooks/useTheme'
-import { sameLayout, sceneTransform, VIRTUAL, type BackdropLayout } from './backdropLayout'
+import { pictureBox, sameLayout, sceneTransform, VIRTUAL, type BackdropLayout } from './backdropLayout'
 import type { GlowKind, Palette, ProjectBackdrop, Scene, SceneFrame, SceneId } from './backdropTypes'
 import { ellipseGlow, STAGE_BACKGROUND } from './drawKit'
 import { SCENES } from './scenes'
@@ -68,10 +68,12 @@ function applyMask(ctx: CanvasRenderingContext2D, layout: BackdropLayout): void 
 }
 
 function drawGlows(ctx: CanvasRenderingContext2D, kind: GlowKind, palette: Palette, layout: BackdropLayout, ratio: number, transform: Transform, time: number): void {
-  const { width, height, anchorX, anchorY } = layout
+  // Sized and placed for the box the picture is laid out for, not a bled canvas around it.
+  const { left, top, width, height } = pictureBox(layout)
+  const { anchorX, anchorY } = layout
   const { corner, glow, line } = palette
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
-  ellipseGlow(ctx, 0.85 * width, 0.85 * height, 0.3 * width, 0.35 * height, corner.rgb, corner.alpha * (kind === 'warm' ? 1.3 : 1))
+  ellipseGlow(ctx, left + 0.85 * width, top + 0.85 * height, 0.3 * width, 0.35 * height, corner.rgb, corner.alpha * (kind === 'warm' ? 1.3 : 1))
   if (kind === 'base') {
     ellipseGlow(ctx, anchorX, anchorY, 0.45 * width, 0.5 * height, glow.rgb, glow.alpha)
     return

@@ -79,6 +79,28 @@ describe('TechStack', () => {
     expect(screen.getByText('Also: E2E Testing, API Testing')).toBeInTheDocument()
   })
 
+  it('shows at most maxIcons logos, then +N more', () => {
+    render(<TechStack items={FLINKI_STACK} variant="icons" maxIcons={5} />)
+    expect(tileLabels()).toEqual(['Flutter', 'Dart', 'React', 'Node.js', 'TypeScript'])
+    expect(screen.getByText('+4 more')).toBeInTheDocument()
+  })
+
+  // The phone mockup's tiles: five logos and "+N more" then fit one row on a 360px phone.
+  it('draws smaller tiles on phone slides, smaller again on short screens', () => {
+    render(<TechStack items={FLINKI_STACK} variant="icons" tiles="small" />)
+    const tile = screen.getByRole('img', { name: 'Flutter' })
+    expect(tile).toHaveClass('size-[38px]')
+    expect(tile).toHaveClass('[@media(max-height:700px)]:size-9')
+    expect(tile).not.toHaveClass('size-10')
+  })
+
+  it('shows at most maxChips chips, then +N more', () => {
+    render(<TechStack items={QA_PRACTICES} variant="chips" maxChips={2} />)
+    expect(screen.getByText('Manual Testing')).toBeInTheDocument()
+    expect(screen.queryByText('Regression Testing')).toBeNull()
+    expect(screen.getByText('+2 more')).toBeInTheDocument()
+  })
+
   describe('hovering a logo, as in the About tech stack', () => {
     it('shows its name above it and dims the other logos', () => {
       render(<TechStack items={['React', 'Next.js', 'Zustand']} variant="icons" />)

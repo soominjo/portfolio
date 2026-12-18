@@ -8,9 +8,14 @@ export const FADE_MS = 700
 // After the fade, the canvas underneath hands its memory back.
 const SETTLE_MS = FADE_MS + 100
 
+export interface ShowOptions {
+  /** Swap with no fade, as when the scene switches while out of sight. */
+  readonly instant?: boolean
+}
+
 export interface BackdropStage {
   /** Fades the given project's scene in over the last one; null fades to the plain rings. */
-  readonly show: (backdrop: ProjectBackdrop | null) => void
+  readonly show: (backdrop: ProjectBackdrop | null, options?: ShowOptions) => void
   readonly setLayout: (layout: BackdropLayout | null) => void
   readonly setTheme: (theme: Theme) => void
   readonly setMotion: (motion: boolean) => void
@@ -28,15 +33,18 @@ interface Settings {
   readonly motion: boolean
 }
 
-/** Puts `incoming` on top and fades it in from transparent, over whatever is showing. */
-function fadeIn(incoming: HTMLCanvasElement, outgoing: HTMLCanvasElement): void {
+/** Puts `incoming` on top and fades it in from transparent (or shows it at once), over whatever is showing. */
+function fadeIn(incoming: HTMLCanvasElement, outgoing: HTMLCanvasElement, instant: boolean): void {
   incoming.style.zIndex = '1'
   outgoing.style.zIndex = '0'
   incoming.style.transition = 'none'
   incoming.style.opacity = '0'
   // Reading layout applies the reset, so the fade below starts from 0.
   incoming.getBoundingClientRect()
-  incoming.style.transition = ''
+  if (!instant) {
+    incoming.style.transition = ''
+    outgoing.style.transition = ''
+  }
   incoming.style.opacity = '1'
 }
 
@@ -71,17 +79,21 @@ export function createBackdropStage(
     painter.setMotion(settings.motion)
   }
 
-  const settle = () => {
+  // The canvas underneath goes dark and frees its memory, after the fade or at once.
+  const letGoOfBack = () => {
+    const back = 1 - front
+    canvases[back].style.opacity = '0'
+    painters[back].release()
+  }
+
+  const settle = (instant: boolean) => {
     clearTimeout(settleTimer)
-    settleTimer = setTimeout(() => {
-      const back = 1 - front
-      canvases[back].style.opacity = '0'
-      painters[back].release()
-    }, SETTLE_MS)
+    if (instant) letGoOfBack()
+    else settleTimer = setTimeout(letGoOfBack, SETTLE_MS)
   }
 
   return {
-    show: (backdrop) => {
+    show: (backdrop, { instant = false } = {}) => {
       if (backdrop === shown) return
       const isFirst = shown === undefined
       const next = isFirst ? front : 1 - front
@@ -90,12 +102,16 @@ export function createBackdropStage(
       catchUp(incoming)
       incoming.show(backdrop)
       incoming.setRunning(onScreen)
-      if (!isFirst) {
-        painters[front].setRunning(false)
-        settle()
+      if (instant) {
+        canvases[next].style.transition = 'none'
+        canvases[1 - next].style.transition = 'none'
       }
       front = next
-      fadeIn(canvases[next], canvases[1 - next])
+      fadeIn(canvases[next], canvases[1 - next], instant)
+      if (!isFirst) {
+        painters[1 - next].setRunning(false)
+        settle(instant)
+      }
     },
     setLayout: (layout) => {
       settings = { ...settings, layout }

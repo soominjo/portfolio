@@ -13,8 +13,7 @@ export const ENGINEERING_PROJECT: Project = {
   liveUrl: 'https://flinki.co/',
   imageUrl: '/projects/flinki.webp',
   mobileImageUrl: '/projects/flinki-mobile.webp',
-  showPhone: true,
-  deviceFinish: 'silver',
+  devices: 'laptop+phone',
   order: 1,
   isFeatured: true,
 }
@@ -29,8 +28,7 @@ export const QA_PROJECT: Project = {
   category: 'qa',
   type: 'personal',
   imageUrl: '/projects/reviva.webp',
-  showPhone: true,
-  deviceFinish: 'black',
+  devices: 'pc+phone',
   order: 5,
   isFeatured: true,
 }
