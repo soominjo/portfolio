@@ -243,6 +243,7 @@ The Projects section shows every project as a zigzag list on desktop and tablet,
   - It measures the cell against its container (`placeOver`, re-measured on resize of either) and stays hidden until the box it has belongs to the current cell. While it moves it keeps its last box's size, so the canvas isn't resized on every switch. `DeviceStage` resizes to its container.
   - Once the first pair is in the scene, `DeviceStage` compiles every device's shaders in the background (`warm`, three's `compileAsync`), so no first frame waits for them.
   - The backdrop draws only inside the live cell, clipped to its rounded box, so its labels never reach the text or the `01 / 11` line.
+  - Its canvas reaches 24px past that box on every side (`bleed`), drawing the box's own picture (`bleedLayout`), so it never shares the 3D canvas's exact box. A 2D canvas repainting every frame right under the WebGL canvas, box for box, made Edge's GPU process reset itself in about a third of phone runs: a 200–300ms freeze, and every 3D view blanked.
 - **Devices:** each project stands on one pair of devices, set by `devices`: `laptop+phone`, `laptop+tablet`, `pc+phone` or `tablet+phone` (main device first). All four are modelled in code with three.js (`src/components/three/devices/`, lazy-loaded inside `DecorativeBoundary`) and share one set of materials:
   - **Laptop** and **phone:** an aluminium laptop with keys and a trackpad, and a modern phone with a camera island.
   - **Tablet:** a 4:3 tablet held sideways on a desk stand, tipped back like the laptop's lid.

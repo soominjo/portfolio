@@ -13,6 +13,13 @@ const FOLLOW_MS = 1000
 // active: far above the page, so it is out of view and the intro waits too.
 const PARKED_TOP = -100_000
 
+// How far the backdrop's canvas reaches past the stage's box on every side; the
+// box's rounded clip hides the extra, and the scene draws the same picture.
+// Repainting every frame in exactly the 3D canvas's box, under it, the 2D canvas
+// made Edge's GPU process reset itself in about a third of phone runs (a
+// 200–300ms freeze, every 3D view blanked). Any other box for it stopped that.
+const BACKDROP_BLEED = 24
+
 const sameBox = (a: StageBox, b: StageBox) => a.left === b.left && a.top === b.top && a.width === b.width && a.height === b.height
 
 // three.js is heavy, so the devices arrive in their own chunk.
@@ -122,7 +129,14 @@ export function LiveStage({ container, target, standby = null, slides, activeInd
         <>
           <DecorativeBoundary>
             <Suspense fallback={null}>
-              <ProjectBackdrop projectId={slides[activeIndex]?.id} theme={theme} reduceMotion={reduceMotion} cellRef={rootRef} instant />
+              <ProjectBackdrop
+                projectId={slides[activeIndex]?.id}
+                theme={theme}
+                reduceMotion={reduceMotion}
+                cellRef={rootRef}
+                instant
+                bleed={BACKDROP_BLEED}
+              />
             </Suspense>
           </DecorativeBoundary>
           <DecorativeBoundary>

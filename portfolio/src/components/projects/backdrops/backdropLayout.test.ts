@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { COMPOSITION, MARGIN } from '../../three/devices/framing'
-import { computeLayout, deviceWidthIn, sameLayout, sceneTransform, VIRTUAL } from './backdropLayout'
+import { bleedLayout, computeLayout, deviceWidthIn, sameLayout, sceneTransform, VIRTUAL } from './backdropLayout'
 
 const DESKTOP_STAGE = { width: 1440, height: 900 }
 // Roughly the desktop device cell: the right-hand grid column, 78% tall.
@@ -80,5 +80,45 @@ describe('sameLayout', () => {
     expect(sameLayout(a, moved)).toBe(false)
     expect(sameLayout(null, null)).toBe(true)
     expect(sameLayout(a, null)).toBe(false)
+  })
+})
+
+describe('bleedLayout', () => {
+  // The live stage over a phone's device cell: the backdrop fills exactly that box.
+  const PHONE_BOX = { width: 358, height: 332 }
+  const inner = computeLayout(PHONE_BOX, { left: 0, top: 0, ...PHONE_BOX }, true)!
+
+  it('grows the canvas past the box on every side', () => {
+    const bled = bleedLayout(inner, 24)
+    expect(bled.width).toBe(358 + 48)
+    expect(bled.height).toBe(332 + 48)
+    expect(bled.anchorX).toBe(inner.anchorX + 24)
+    expect(bled.anchorY).toBe(inner.anchorY + 24)
+    expect(bled.view.left).toBeCloseTo(inner.view.left - 24 / inner.scale)
+    expect(bled.view.top).toBeCloseTo(inner.view.top - 24 / inner.scale)
+    expect(bled.view.right).toBeCloseTo(inner.view.right + 24 / inner.scale)
+    expect(bled.view.bottom).toBeCloseTo(inner.view.bottom + 24 / inner.scale)
+  })
+
+  it('draws the same picture inside the box: same scale, mask and fade, every point 24px further in', () => {
+    const bled = bleedLayout(inner, 24)
+    expect(bled.scale).toBe(inner.scale)
+    expect(bled.maskInner).toBe(inner.maskInner)
+    expect(bled.maskOuter).toBe(inner.maskOuter)
+    expect(bled.fade).toEqual(inner.fade)
+    const [a, , , d, e, f] = sceneTransform(inner, 1.5)
+    const [bledA, , , bledD, bledE, bledF] = sceneTransform(bled, 1.5)
+    expect(bledA).toBe(a)
+    expect(bledD).toBe(d)
+    expect(bledE).toBeCloseTo(e + 24 * 1.5)
+    expect(bledF).toBeCloseTo(f + 24 * 1.5)
+  })
+
+  it('returns a new layout and leaves the one it was given alone', () => {
+    const before = { ...inner, view: { ...inner.view } }
+    const bled = bleedLayout(inner, 24)
+    expect(bled).not.toBe(inner)
+    expect(inner).toEqual(before)
+    expect(bleedLayout(inner, 0)).toEqual(inner)
   })
 })

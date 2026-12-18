@@ -1,7 +1,7 @@
 import { useEffect, useRef, type RefObject } from 'react'
 import { useMediaQuery } from '../../../hooks/useMediaQuery'
 import type { Theme } from '../../../hooks/useTheme'
-import { computeLayout } from './backdropLayout'
+import { bleedLayout, computeLayout } from './backdropLayout'
 import { createBackdropStage, type BackdropStage } from './backdropStage'
 import { backdropFor } from './projectBackdrops'
 
@@ -17,6 +17,11 @@ interface ProjectBackdropProps {
   readonly cellRef: RefObject<HTMLElement | null>
   /** Swap scenes with no cross-fade, for a stage that switches projects out of sight. */
   readonly instant?: boolean
+  /**
+   * How far, in px, the canvases reach past the box this fills on every side,
+   * drawing the box's own picture: for a parent that clips them back to it.
+   */
+  readonly bleed?: number
 }
 
 // duration-700 matches FADE_MS in backdropStage.ts.
@@ -28,7 +33,7 @@ const CANVAS_CLASS = 'absolute inset-0 h-full w-full opacity-0 transition-opacit
  * through wherever there is no scene: unknown projects, no 2D canvas, or
  * screens too short for the devices.
  */
-export function ProjectBackdrop({ projectId, theme, reduceMotion, cellRef, instant = false }: ProjectBackdropProps) {
+export function ProjectBackdrop({ projectId, theme, reduceMotion, cellRef, instant = false, bleed = 0 }: ProjectBackdropProps) {
   const sideBySide = useMediaQuery(SIDE_BY_SIDE_QUERY)
   const rootRef = useRef<HTMLDivElement>(null)
   const firstRef = useRef<HTMLCanvasElement>(null)
@@ -62,14 +67,17 @@ export function ProjectBackdrop({ projectId, theme, reduceMotion, cellRef, insta
     const cell = cellRef.current
     if (!root || !cell) return undefined
     const measure = () => {
-      const stageBox = root.getBoundingClientRect()
+      // The picture is laid out for the box this fills, inside the bleed.
+      const rootBox = root.getBoundingClientRect()
+      const left = rootBox.left + bleed
+      const top = rootBox.top + bleed
       const cellBox = cell.getBoundingClientRect()
       const layout = computeLayout(
-        { width: stageBox.width, height: stageBox.height },
-        { left: cellBox.left - stageBox.left, top: cellBox.top - stageBox.top, width: cellBox.width, height: cellBox.height },
+        { width: rootBox.width - bleed * 2, height: rootBox.height - bleed * 2 },
+        { left: cellBox.left - left, top: cellBox.top - top, width: cellBox.width, height: cellBox.height },
         !sideBySide,
       )
-      stageRef.current?.setLayout(layout)
+      stageRef.current?.setLayout(layout && bleed > 0 ? bleedLayout(layout, bleed) : layout)
     }
     measure()
     if (typeof ResizeObserver !== 'function') return undefined
@@ -77,7 +85,7 @@ export function ProjectBackdrop({ projectId, theme, reduceMotion, cellRef, insta
     observer.observe(root)
     observer.observe(cell)
     return () => observer.disconnect()
-  }, [cellRef, sideBySide])
+  }, [cellRef, sideBySide, bleed])
 
   useEffect(() => {
     const root = rootRef.current
@@ -100,7 +108,13 @@ export function ProjectBackdrop({ projectId, theme, reduceMotion, cellRef, insta
   return (
     // `isolate` keeps the canvases' z-index (used to fade the new scene in on
     // top of the old one) from lifting them over the devices and text.
-    <div ref={rootRef} aria-hidden="true" data-testid="project-backdrop" className="pointer-events-none absolute inset-0 isolate">
+    <div
+      ref={rootRef}
+      aria-hidden="true"
+      data-testid="project-backdrop"
+      className="pointer-events-none absolute inset-0 isolate"
+      style={bleed > 0 ? { top: -bleed, right: -bleed, bottom: -bleed, left: -bleed } : undefined}
+    >
       <canvas ref={firstRef} className={CANVAS_CLASS} />
       <canvas ref={secondRef} className={CANVAS_CLASS} />
     </div>

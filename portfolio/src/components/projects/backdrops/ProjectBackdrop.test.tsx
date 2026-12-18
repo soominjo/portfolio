@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { createRef, StrictMode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { intersection } from '../../../test/controls'
+import { bleedLayout, computeLayout } from './backdropLayout'
 import type { BackdropStage } from './backdropStage'
 import { ProjectBackdrop } from './ProjectBackdrop'
 import { PROJECT_BACKDROPS } from './projectBackdrops'
@@ -110,6 +111,24 @@ describe('ProjectBackdrop', () => {
     renderBackdrop()
     await vi.waitFor(() => expect(stage.setOnScreen).toHaveBeenCalledWith(false))
     expect(stage.setOnScreen).not.toHaveBeenCalledWith(true)
+  })
+
+  it('bleeds past the box it fills when asked, drawing that box\'s picture on the larger canvas', () => {
+    // Its own box reaches 24px past the cell's on every side.
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(box(76, 476, 358 + 48, 332 + 48))
+    const { cellRef } = cellAt(box(100, 500, 358, 332))
+    render(<ProjectBackdrop projectId="flinki" theme="dark" reduceMotion={false} cellRef={cellRef} bleed={24} />)
+    expect(screen.getByTestId('project-backdrop')).toHaveStyle({ top: '-24px', right: '-24px', bottom: '-24px', left: '-24px' })
+    const box358 = { width: 358, height: 332 }
+    const expected = bleedLayout(computeLayout(box358, { left: 0, top: 0, ...box358 }, true)!, 24)
+    expect(vi.mocked(stage.setLayout).mock.calls[0][0]).toEqual(expected)
+  })
+
+  it('fills its box exactly by default', () => {
+    renderBackdrop()
+    const root = screen.getByTestId('project-backdrop')
+    expect(root).toHaveClass('inset-0')
+    expect(root.style.top).toBe('')
   })
 
   it('re-measures when the stage or the device cell resizes', () => {

@@ -34,11 +34,11 @@ vi.mock('../three/devices/DeviceStage', async () => {
   return { default: FakeDeviceStage }
 })
 
-const backdrop = vi.hoisted(() => ({ props: null as { projectId: string | undefined; theme: string; instant?: boolean } | null }))
+const backdrop = vi.hoisted(() => ({ props: null as { projectId: string | undefined; theme: string; instant?: boolean; bleed?: number } | null }))
 
 // The real backdrop needs a 2D canvas; this stand-in records what it was given.
 vi.mock('./backdrops/ProjectBackdrop', () => ({
-  ProjectBackdrop: (props: { projectId: string | undefined; theme: string; instant?: boolean }) => {
+  ProjectBackdrop: (props: { projectId: string | undefined; theme: string; instant?: boolean; bleed?: number }) => {
     backdrop.props = props
     return <div data-testid="project-backdrop" />
   },
@@ -285,6 +285,13 @@ describe('LiveStage', () => {
     render(<Harness targetId="cell-f" activeIndex={1} />)
     await screen.findByTestId('project-backdrop')
     expect(backdrop.props).toMatchObject({ projectId: 'switchboard', theme: 'dark' })
+  })
+
+  it('lets the backdrop reach past its box, so its canvas never shares the 3D canvas\'s box', async () => {
+    cell('cell-f', 0, 0)
+    render(<Harness targetId="cell-f" />)
+    await screen.findByTestId('project-backdrop')
+    expect(backdrop.props?.bleed).toBe(24)
   })
 
   it('is decorative: hidden from screen readers and click-through', () => {

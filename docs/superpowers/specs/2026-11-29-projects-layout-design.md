@@ -96,7 +96,7 @@ The M2 mockup as approved, with these numbers:
   3. **Under 520px tall and narrower:** the media box hides.
   4. **Anything that still doesn't fit** (very large text, 200% zoom): the slide's text block scrolls inside the slide. It never runs under the bottom strip.
   - Revised after QA attempt 1: under 640px tall, which takes in every phone held sideways, the stack is left out of the slide ("View more" still lists it), and Tab never reaches a slide that isn't on screen.
-  - Revised after QA attempt 2: the media box gives way as far as the text needs, with no fixed floor (one left a band of heights just above 520px where the buttons were cut). Where the text still has to scroll, the buttons stay in view: their row sticks to the bottom of the text block, or, held sideways, their column sticks to the top. Held sideways the controls share one row, and a text column taller than its block fades out at the bottom edge instead of being cut. Titles step down under 340px and 300px wide so no word breaks. DESIGN.md has the current steps and the measured limits.
+  - Revised after QA attempt 2: the media box gives way as far as the text needs, down to 48px, which only enlarged text reaches (the old fixed floor left a band of heights just above 520px where the buttons were cut). Where the text still has to scroll, the buttons stay in view: their row sticks to the bottom of the text block, or, held sideways, their column sticks to the top. Held sideways the controls share one row, and a text column taller than its block fades out at the bottom edge instead of being cut. Titles step down under 340px and 300px wide so no word breaks. DESIGN.md has the current steps and the measured limits.
 - **Focus:** a 2px ring, `#f8fafc` on dark and `#0f172a` on light, 3px out, on Previous, Next and the deck.
 
 ### The live stage: one 3D view at a time
@@ -108,6 +108,7 @@ The M2 mockup as approved, with these numbers:
 - **DeviceStage** resizes to its container with a `ResizeObserver` instead of only on window resize, since the layer's size is set after it mounts.
 - **Without WebGL:** the layer draws nothing (`fallback` is `null`), because every cell already shows its still. That keeps the still-image fallback everywhere.
 - **The backdrop** draws only inside the live cell, clipped to its box with a soft edge, so its labels can never reach the text or the `01 / 11` line. Every other cell shows a static glow in its palette's colours.
+  - Revised in QA attempt 3: its canvas reaches 24px past the box on every side, clipped back to it, with the same picture inside. Repainting every frame in exactly the 3D canvas's box made Edge's GPU process reset itself in about a third of phone runs (the rare 200–300ms freeze); 002c891 and `main` never did.
 - **Cost:** one WebGL context and one pair of 2D backdrop canvases, as today. Stills load lazily, with `decoding="async"` and their width and height set so nothing shifts.
 
 ### Kept as today

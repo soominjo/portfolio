@@ -97,6 +97,23 @@ export function sceneTransform(layout: BackdropLayout, ratio: number): Transform
   ]
 }
 
+/**
+ * The same picture on a canvas `bleed` px larger on every side: the scene's
+ * scale, mask and fade stay as they were for the box, and every point moves
+ * `bleed` px in, so with the canvas placed `bleed` px out it lands where it was.
+ */
+export function bleedLayout(layout: BackdropLayout, bleed: number): BackdropLayout {
+  const reach = bleed / layout.scale
+  return {
+    ...layout,
+    width: layout.width + bleed * 2,
+    height: layout.height + bleed * 2,
+    anchorX: layout.anchorX + bleed,
+    anchorY: layout.anchorY + bleed,
+    view: { left: layout.view.left - reach, top: layout.view.top - reach, right: layout.view.right + reach, bottom: layout.view.bottom + reach },
+  }
+}
+
 /** Two layouts that would draw the same picture. */
 export function sameLayout(a: BackdropLayout | null, b: BackdropLayout | null): boolean {
   if (!a || !b) return a === b
