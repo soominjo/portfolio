@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { computeLayout } from './backdropLayout'
+import { bleedLayout, computeLayout, type BackdropLayout } from './backdropLayout'
 import { createBackdropPainter, drawingRatio, STILL_TIME, type PainterOptions } from './backdropPainter'
 import type { Palette, ProjectBackdrop, Scene, SceneFrame, SceneId } from './backdropTypes'
 import { fakeContext } from './fakeContext'
@@ -117,6 +117,25 @@ describe('createBackdropPainter', () => {
     expect(frame.reach).toBe(LAYOUT.maskOuter)
     expect(frame.theme).toBe('light')
     expect(frame.motion).toBe(true)
+  })
+
+  it('lays the glows out for the box inside a bleed, so they land where they were', () => {
+    // Each glow is a translate to its centre, then a scale by its radii, in CSS pixels.
+    const glowsFor = (layout: BackdropLayout) => {
+      const { painter, main } = setup()
+      painter.show(backdropOf('pose'))
+      painter.setLayout(layout)
+      return main.ops.filter((op) => op.name === 'translate' || op.name === 'scale').map((op) => ({ name: op.name, args: op.args as number[] }))
+    }
+    const box = glowsFor(STACKED)
+    const bled = glowsFor(bleedLayout(STACKED, 24))
+    expect(box.length).toBeGreaterThan(0)
+    expect(bled.map((op) => op.name)).toEqual(box.map((op) => op.name))
+    bled.forEach((op, i) => {
+      const shift = op.name === 'translate' ? 24 : 0
+      expect(op.args[0]).toBeCloseTo(box[i].args[0] + shift)
+      expect(op.args[1]).toBeCloseTo(box[i].args[1] + shift)
+    })
   })
 
   it('animates at up to 30 frames a second only while running', () => {
