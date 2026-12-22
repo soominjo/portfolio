@@ -57,18 +57,17 @@ function boxAt(element: HTMLElement, left: number, top: number, width: number, h
 interface HarnessProps {
   readonly targetId: string | null
   readonly standbyId?: string
-  readonly hidden?: boolean
   readonly activeIndex?: number
 }
 
 /** A container with two cells; the live stage sits over the one named by targetId. */
-function Harness({ targetId, standbyId, hidden, activeIndex = 0 }: HarnessProps) {
+function Harness({ targetId, standbyId, activeIndex = 0 }: HarnessProps) {
   const container = useRef<HTMLDivElement>(null)
   const target = targetId ? document.getElementById(targetId) : null
   const standby = standbyId ? document.getElementById(standbyId) : null
   return (
     <div ref={container} data-testid="container">
-      <LiveStage container={container} target={target} standby={standby} slides={SLIDES} activeIndex={activeIndex} theme="dark" hidden={hidden} />
+      <LiveStage container={container} target={target} standby={standby} slides={SLIDES} activeIndex={activeIndex} theme="dark" />
     </div>
   )
 }
@@ -220,13 +219,6 @@ describe('LiveStage', () => {
     expect(root.style.height).toBe('500px')
   })
 
-  it('hides while hidden is true', async () => {
-    cell('cell-d', 700, 300)
-    render(<Harness targetId="cell-d" hidden />)
-    await nextFrame()
-    expect(screen.getByTestId('live-stage')).toHaveClass('opacity-0')
-  })
-
   // A fade-out would leave the pair hanging over a still that has already moved away.
   it('hides at once, and fades only when it comes back', async () => {
     cell('cell-fade', 700, 300)
@@ -236,7 +228,7 @@ describe('LiveStage', () => {
     await waitFor(() => expect(screen.getByTestId('live-stage')).toHaveAttribute('data-settled', 'true'))
     expect(screen.getByTestId('live-stage')).toHaveClass('transition-opacity')
 
-    rerender(<Harness targetId="cell-fade" hidden />)
+    rerender(<Harness targetId={null} />)
     expect(screen.getByTestId('live-stage')).toHaveClass('opacity-0', 'transition-none')
   })
 
@@ -254,21 +246,6 @@ describe('LiveStage', () => {
     expect(screen.getByTestId('live-stage')).toHaveAttribute('data-settled', 'false')
     await waitFor(() => expect(screen.getByTestId('live-stage')).toHaveAttribute('data-settled', 'true'))
     expect(screen.getByTestId('live-stage').style.top).toBe('200px')
-  })
-
-  // A finger held mid-swipe outlasts the stage's follow; it measures again once the deck settles.
-  it('measures again when it stops being hidden', async () => {
-    const swiped = cell('cell-swiped', 700, 300)
-    const { rerender } = render(<Harness targetId={null} />)
-    boxAt(screen.getByTestId('container'), 100, 100, 1200, 4000)
-    rerender(<Harness targetId="cell-swiped" />)
-    await waitFor(() => expect(screen.getByTestId('live-stage')).toHaveAttribute('data-settled', 'true'))
-    await act(() => new Promise((resolve) => setTimeout(resolve, 1100)))
-
-    boxAt(swiped, 400, 300, 500, 500)
-    rerender(<Harness targetId="cell-swiped" hidden />)
-    rerender(<Harness targetId="cell-swiped" />)
-    await waitFor(() => expect(screen.getByTestId('live-stage').style.left).toBe('300px'))
   })
 
   it('gives DeviceStage the slides and active index, and no fallback', async () => {

@@ -2,21 +2,23 @@
 import type { DevicePair } from '../../../../../shared/types/project'
 import { applyFinish, type DeviceMaterials } from './deviceMaterials'
 import { PAIR_DEVICES } from './devicePairs'
-import type { DevicePose, DeviceRig } from './deviceRig'
+import type { DeviceFloat, DevicePose, DeviceRig, FloatOffset } from './deviceRig'
 import type { DeviceSlide } from './deviceTypes'
 import { FINISHES, type FinishSpec } from './finishes'
 import { LID_CLOSED, LID_OPEN } from './laptopModel'
-import { clamp01, easeInOutCubic, isSettled, stepSpring, type SpringConfig, type SpringState } from './motionMath'
+import { clamp01, easeInOutCubic, isSettled, MAX_FRAME_SECONDS, stepSpring, type SpringConfig, type SpringState } from './motionMath'
 import { layoutFor, PAIR_LAYOUT } from './pairLayout'
 
-/** Springs and tweens for the devices: the intro, the finish and the cursor lean. */
+/** Springs and tweens for the devices: the intro, the finish, the cursor lean and the idle float. */
 export interface DeviceMotion {
   /** Shows the slide's pair at once; the finish tweens unless `immediate`. */
   setSlide(slide: DeviceSlide, immediate: boolean): void
   playIntro(immediate: boolean): void
   /** Pointer position across the window, each axis -0.5..0.5. */
   setPointer(x: number, y: number): void
-  /** Advances everything to `nowMs` and poses the rig; true while anything moves. */
+  /** Turns the idle float on or off. It is off until asked for, so a still is drawn at rest. */
+  setIdle(enabled: boolean): void
+  /** Advances everything to `nowMs` and poses the rig; true while anything moves, which the idle float always does. */
   update(nowMs: number): boolean
 }
 
@@ -41,6 +43,34 @@ const LEAN_RANGE = { x: 0.2, y: 0.35 } as const
 const FINISH_MS = 450
 const FIRST_PAIR: DevicePair = 'laptop+phone'
 
+// The idle float, so the devices never stand frozen: each rises a little and
+// settles back, and turns slightly from side to side, the companion trailing
+// the main device so the pair never moves as one block. The two periods share
+// no small multiple, so the motion doesn't visibly repeat. It starts from the
+// resting pose (the one the stills show) and eases in.
+const IDLE = {
+  /** World units: a device rises to twice this above its spot, then comes back down. */
+  bob: 0.03,
+  bobSeconds: 5.2,
+  /** Radians either side of the device's own turn. */
+  sway: 0.03,
+  swaySeconds: 7.6,
+  /** How far behind the main device the companion runs, as a share of each cycle. */
+  companionLag: 0.3,
+  easeInSeconds: 0.6,
+} as const
+const FULL_TURN = Math.PI * 2
+
+/** Where the float has each device `seconds` after it started: nowhere at 0, then easing in. */
+function floatAt(seconds: number): DeviceFloat {
+  const weight = easeInOutCubic(seconds / IDLE.easeInSeconds)
+  const offset = (lag: number): FloatOffset => ({
+    lift: weight * IDLE.bob * (1 - Math.cos(FULL_TURN * (seconds / IDLE.bobSeconds - lag))),
+    turn: weight * IDLE.sway * Math.sin(FULL_TURN * (seconds / IDLE.swaySeconds - lag)),
+  })
+  return { main: offset(0), companion: offset(IDLE.companionLag) }
+}
+
 function rest(value: number): SpringState {
   return { value, velocity: 0 }
 }
@@ -64,13 +94,15 @@ function readFinish(materials: DeviceMaterials): FinishSpec {
   }
 }
 
-function poseOf(state: MotionState): DevicePose {
+/** The pose for the springs' state, with the float `idleSeconds` in (0 while it is off or waiting: at rest). */
+function poseOf(state: MotionState, idleSeconds = 0): DevicePose {
   return {
     lidAngle: state.lid.value,
     mainX: state.mainX.value,
     companionPresence: state.companion.value,
     leanX: state.leanX.value,
     leanY: state.leanY.value,
+    ...(idleSeconds > 0 ? { float: floatAt(idleSeconds) } : {}),
   }
 }
 
@@ -81,7 +113,9 @@ function sameMain(a: DeviceSlide | null, b: DeviceSlide): boolean {
 /**
  * Switching projects keeps today's mechanism and adds no motion of its own:
  * the new pair stands in place at once, the laptop slides when it stays but
- * its spot moves, and the finish tweens. The companion springs up only in the intro.
+ * its spot moves, and the finish tweens. The companion springs up only in the
+ * intro. The idle float starts over from rest after the intro and after every
+ * switch, so a new pair always appears in the pose its still shows.
  */
 export function createDeviceMotion(rig: DeviceRig): DeviceMotion {
   let state: MotionState = {
@@ -97,6 +131,10 @@ export function createDeviceMotion(rig: DeviceRig): DeviceMotion {
   let introPending = false
   let lastNow: number | null = null
   let finish: { from: FinishSpec; to: FinishSpec; start: number | null } | null = null
+  let idle = false
+  // How long the float has run. It counts drawn frames only, so a stage that
+  // was out of view picks up where it stopped instead of jumping.
+  let idleSeconds = 0
 
   const reached = (now: number, delay: number) => introStart !== null && now - introStart >= delay
   const pair = () => slide?.devices ?? FIRST_PAIR
@@ -123,6 +161,7 @@ export function createDeviceMotion(rig: DeviceRig): DeviceMotion {
       const finishChanged = slide?.finish !== next.finish
       const keepsMain = sameMain(slide, next)
       slide = next
+      idleSeconds = 0
       // A main device that changes appears in its spot; one that stays slides there.
       if (immediate || !keepsMain) state = { ...state, mainX: rest(layoutFor(next.devices, Boolean(next.mirrored)).main.x) }
       if (immediate) {
@@ -148,6 +187,9 @@ export function createDeviceMotion(rig: DeviceRig): DeviceMotion {
     setPointer(x, y) {
       pointer = { x, y }
     },
+    setIdle(enabled) {
+      idle = enabled
+    },
     update(nowMs) {
       const dt = lastNow === null ? 0 : (nowMs - lastNow) / 1000
       lastNow = nowMs
@@ -158,9 +200,12 @@ export function createDeviceMotion(rig: DeviceRig): DeviceMotion {
       const targets = targetsAt(nowMs)
       state = stepAll(state, targets, dt)
       const finishing = stepFinish(nowMs)
-      rig.applyPose(poseOf(state))
       const waitingOnIntro = introStart !== null && nowMs - introStart < COMPANION_DELAY_MS
-      return finishing || waitingOnIntro || SPRING_KEYS.some((key) => !isSettled(state[key], targets[key]))
+      // The float waits for the lid to open and the companion to stand up.
+      const introOver = introStart !== null && !waitingOnIntro && isSettled(state.lid, targets.lid) && isSettled(state.companion, targets.companion)
+      idleSeconds = idle && introOver ? idleSeconds + Math.min(Math.max(dt, 0), MAX_FRAME_SECONDS) : 0
+      rig.applyPose(poseOf(state, idleSeconds))
+      return idle || finishing || waitingOnIntro || SPRING_KEYS.some((key) => !isSettled(state[key], targets[key]))
     },
   }
 }

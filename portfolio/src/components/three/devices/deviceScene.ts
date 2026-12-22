@@ -28,7 +28,12 @@ export interface DeviceScene {
   playIntro(options: { readonly immediate: boolean }): void
   /** Pointer position across the window, each axis -0.5..0.5. */
   setPointer(x: number, y: number): void
-  /** Advances animations to `nowMs`; true while anything still moves. */
+  /**
+   * Turns the idle float on or off: the devices bob and sway gently for as
+   * long as it is on. Off until asked for, so stills are drawn at rest.
+   */
+  setIdle(enabled: boolean): void
+  /** Advances animations to `nowMs`; true while anything still moves, which is always while the idle float is on. */
   update(nowMs: number): boolean
   render(): void
   /**
@@ -90,6 +95,10 @@ export function createDeviceScene(canvas: HTMLCanvasElement, options: DeviceScen
     },
     setPointer(x, y) {
       motion.setPointer(x, y)
+      options.onChange?.()
+    },
+    setIdle(enabled) {
+      motion.setIdle(enabled)
       options.onChange?.()
     },
     update(nowMs) {

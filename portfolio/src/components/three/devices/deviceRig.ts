@@ -29,6 +29,26 @@ const SHADOWS: Readonly<Record<DeviceKind, { width: number; depth: number; opaci
   phone: { width: 1.4, depth: 0.8, opacity: 0.5, z: 0 },
 }
 
+// A device floating above the ground casts a fainter shadow: this much fainter per world unit of lift.
+const SHADOW_FADE_PER_LIFT = 4
+
+/** How far the idle float has moved one device from its spot. */
+export interface FloatOffset {
+  /** Up from the ground, in world units. */
+  readonly lift: number
+  /** About the vertical axis, in radians. */
+  readonly turn: number
+}
+
+/** The idle float's offsets for the pair's two devices. */
+export interface DeviceFloat {
+  readonly main: FloatOffset
+  readonly companion: FloatOffset
+}
+
+const NO_OFFSET: FloatOffset = { lift: 0, turn: 0 }
+const AT_REST: DeviceFloat = { main: NO_OFFSET, companion: NO_OFFSET }
+
 /** Everything the animation decides each frame. */
 export interface DevicePose {
   readonly lidAngle: number
@@ -38,6 +58,8 @@ export interface DevicePose {
   readonly companionPresence: number
   readonly leanX: number
   readonly leanY: number
+  /** The idle float; without it the devices stand in their spots. */
+  readonly float?: DeviceFloat
 }
 
 export interface DeviceRig {
@@ -47,6 +69,11 @@ export interface DeviceRig {
   setPair(pair: DevicePair, mirrored?: boolean): void
   applyPose(pose: DevicePose): void
   dispose(): void
+}
+
+/** How strong a device's contact shadow is while it floats `lift` above the ground, 0..1. */
+function shadowUnder(lift: number): number {
+  return clamp01(1 - Math.max(lift, 0) * SHADOW_FADE_PER_LIFT)
 }
 
 function eachKind<T>(make: (kind: DeviceKind) => T): Record<DeviceKind, T> {
@@ -123,16 +150,26 @@ export function createDeviceRig(scene: Scene): DeviceRig {
     setPair,
     applyPose(pose) {
       const { main, companion } = PAIR_DEVICES[pair]
-      const companionSpot = layoutFor(pair, mirrored).companion
+      const layout = layoutFor(pair, mirrored)
+      const float = pose.float ?? AT_REST
       laptop.lid.rotation.x = pose.lidAngle
+      // The shadows stay on the ground: they turn with their device and fade a little as it rises.
+      const mainTurn = layout.main.turnY + float.main.turn
       models[main].group.position.x = pose.mainX
+      models[main].group.position.y = float.main.lift
+      models[main].group.rotation.y = mainTurn
       shadows[main].mesh.position.x = pose.mainX
+      shadows[main].mesh.rotation.y = mainTurn
+      shadows[main].setStrength(shadowUnder(float.main.lift))
       const presence = clamp01(pose.companionPresence)
+      const companionTurn = layout.companion.turnY + float.companion.turn
       const { group } = models[companion]
-      group.position.y = lerp(COMPANION_AWAY.y, 0, presence)
-      group.scale.setScalar(companionSpot.scale * lerp(COMPANION_AWAY.scale, 1, presence))
+      group.position.y = lerp(COMPANION_AWAY.y, 0, presence) + float.companion.lift
+      group.rotation.y = companionTurn
+      group.scale.setScalar(layout.companion.scale * lerp(COMPANION_AWAY.scale, 1, presence))
       group.visible = presence > 0.01
-      shadows[companion].setStrength(presence)
+      shadows[companion].mesh.rotation.y = companionTurn
+      shadows[companion].setStrength(presence * shadowUnder(float.companion.lift))
       rig.rotation.set(pose.leanX, turnY() + pose.leanY, 0)
     },
     dispose() {

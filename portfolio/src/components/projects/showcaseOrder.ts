@@ -1,4 +1,4 @@
-import { NEXT_LABELS, SHOWCASE_ORDER } from '../../../../shared/data/showcase'
+import { SHOWCASE_ORDER } from '../../../../shared/data/showcase'
 import type { DeviceFinish, Project } from '../../../../shared/types/project'
 
 // Finishes repeat in this order down the showcase, so neighbours never match.
@@ -19,9 +19,4 @@ export function orderForShowcase(projects: readonly Project[], order: readonly s
 /** The device finish for a showcase position: silver, black, white, silver, … */
 export function finishAt(position: number): DeviceFinish {
   return FINISH_CYCLE[position % FINISH_CYCLE.length]
-}
-
-/** What the Next button calls a project: its short name where it has one, else its title. */
-export function nextLabel(project: Pick<Project, 'id' | 'title'>): string {
-  return NEXT_LABELS[project.id] ?? project.title
 }

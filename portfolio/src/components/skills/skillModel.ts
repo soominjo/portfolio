@@ -51,12 +51,25 @@ function toItem(name: string): SkillItem {
 }
 
 /**
+ * A row shows each logo once. Two skills can share a mark (Vertex AI and
+ * Cloud Vision OCR are both Google Cloud's), and twin tiles would read as a
+ * mistake, so the later one is shown by name.
+ */
+function withoutRepeatedMarks(items: readonly SkillItem[]): SkillItem[] {
+  return items.map((item, index) => {
+    const path = item.mark?.path
+    const repeated = path !== undefined && items.slice(0, index).some((earlier) => earlier.mark?.path === path)
+    return repeated ? { name: item.name, mark: null } : item
+  })
+}
+
+/**
  * One display row per skill group. Skills with a logo come first and the
  * text-only ones after them, as in a row of app icons followed by tags.
  */
 export function buildSkillRows(groups: readonly SkillGroup[]): SkillRowData[] {
   return groups.map((group) => {
-    const items = group.skills.map(toItem)
+    const items = withoutRepeatedMarks(group.skills.map(toItem))
     return {
       category: group.category,
       glyph: group.icon,

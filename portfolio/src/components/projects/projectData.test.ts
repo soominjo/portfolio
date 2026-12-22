@@ -3,29 +3,31 @@ import { featuredProjects } from '../../../../shared/data/projects'
 import type { DevicePair, ProjectType } from '../../../../shared/types/project'
 import { stillPath } from '../../stills/stillSpec'
 import { pairHas } from '../three/devices/devicePairs'
-import { NEXT_LABELS, SHOWCASE_ORDER } from '../../../../shared/data/showcase'
+import { SHOWCASE_ORDER } from '../../../../shared/data/showcase'
 import { orderForShowcase } from './showcaseOrder'
 
-// The order the user chose on 2026-11-28 (approved 2026-11-29): one list, 01 to 11.
+// The order the user chose on 2026-12-22: work first, from the first project on,
+// then personal projects, then client work. One list, 01 to 14.
 const SHOWCASE_IDS = [
+  'commission-monitoring-system',
   'flinki',
   'switchboard',
   'cadpractice',
-  'commission-monitoring-system',
-  'unwnd-cafe',
-  'leads-management-system',
-  'maneho-ai',
-  'flux-fitness-tracker',
   'tms',
   'mythica',
   'reviva',
+  'leads-management-system',
+  'unwnd-cafe',
+  'maneho-ai',
+  'flux-fitness-tracker',
+  'jungfps',
+  'carmel-coffee-pos',
+  'dental-ioulios',
 ]
 
-// Longest title, in characters, that still fits the Next pill on one line.
-const NEXT_LABEL_MAX = 18
-
 // The live sites the user listed on 2026-11-15. CMS and Leads have none, and
-// TMS sits behind a company login, so it has none either.
+// TMS sits behind a company login, so it has none either. Client work is
+// confidential and never links anywhere.
 const LIVE_URLS: Readonly<Record<string, string>> = {
   flinki: 'https://flinki.co/',
   'unwnd-cafe': 'https://unwnd-cafe.vercel.app/',
@@ -38,14 +40,18 @@ const LIVE_URLS: Readonly<Record<string, string>> = {
 }
 
 // Internal systems ran inside an employer; external projects were built for a
-// client or the public; personal ones are side projects.
+// client or the public; personal ones are side projects (the user counts
+// unwnd.cafe among them, 2026-12-22); client ones are confidential freelance work.
 const PROJECT_TYPES: Readonly<Record<string, ProjectType>> = {
   flinki: 'external',
   'commission-monitoring-system': 'internal',
-  'unwnd-cafe': 'external',
+  'unwnd-cafe': 'personal',
   'leads-management-system': 'internal',
   'maneho-ai': 'personal',
   'flux-fitness-tracker': 'personal',
+  jungfps: 'client',
+  'carmel-coffee-pos': 'client',
+  'dental-ioulios': 'client',
   cadpractice: 'external',
   switchboard: 'external',
   tms: 'internal',
@@ -63,6 +69,9 @@ const DEVICE_PAIRS: Readonly<Record<string, DevicePair>> = {
   'leads-management-system': 'laptop+tablet',
   'maneho-ai': 'pc+phone',
   'flux-fitness-tracker': 'tablet+phone',
+  jungfps: 'laptop+phone',
+  'carmel-coffee-pos': 'laptop+tablet',
+  'dental-ioulios': 'pc+phone',
   cadpractice: 'laptop+phone',
   switchboard: 'pc+phone',
   tms: 'laptop+tablet',
@@ -79,6 +88,8 @@ const PHONE_SHOTS: Readonly<Record<string, string>> = {
   'unwnd-cafe': '/projects/unwnd-cafe-mobile.webp',
   'maneho-ai': '/projects/maneho-ai-mobile.webp',
   'flux-fitness-tracker': '/projects/flux-fitness-tracker-mobile.webp',
+  jungfps: '/projects/jungfps-mobile.webp',
+  'dental-ioulios': '/projects/dental-ioulios-mobile.webp',
   cadpractice: '/projects/cadpractice-mobile.webp',
   switchboard: '/projects/switchboard-mobile.webp',
   mythica: '/projects/mythica-mobile.webp',
@@ -88,15 +99,21 @@ const PHONE_SHOTS: Readonly<Record<string, string>> = {
 const TABLET_SHOTS: Readonly<Record<string, string>> = {
   'unwnd-cafe': '/projects/unwnd-cafe-tablet.webp',
   'flux-fitness-tracker': '/projects/flux-fitness-tracker-tablet.webp',
+  'carmel-coffee-pos': '/projects/carmel-coffee-pos-tablet.webp',
   mythica: '/projects/mythica-tablet.webp',
 }
 
 // Which part of each wide desktop shot the screens keep; the rest use the
 // default centre. CADpractice moved to 0 and Reviva to the centre when their
 // desktop shots were retaken on 2026-11-29: CADpractice's new headline starts
-// further left, and Reviva's redesign is centred.
+// further left, and Reviva's redesign is centred. The three client shots
+// (2026-12-22) keep their left-hand text: Carmel's side menu, and the headlines
+// of JungFPS and Dental Ioúlios.
 const SCREEN_FOCUS: Readonly<Record<string, number>> = {
   'unwnd-cafe': 0,
+  jungfps: 0.4,
+  'carmel-coffee-pos': 0,
+  'dental-ioulios': 0.3,
   cadpractice: 0,
   switchboard: 0.3,
 }
@@ -120,15 +137,6 @@ describe('project data', () => {
   it('lists every featured project in the showcase order once, and nothing else', () => {
     expect([...SHOWCASE_ORDER].sort()).toEqual([...featuredIds].sort())
     expect(new Set(SHOWCASE_ORDER).size).toBe(SHOWCASE_ORDER.length)
-  })
-
-  it('gives every long title a short name for the Next button', () => {
-    const missing = featuredProjects.filter((p) => p.title.length > NEXT_LABEL_MAX && !NEXT_LABELS[p.id]).map((p) => p.id)
-    expect(missing).toEqual([])
-  })
-
-  it('keeps short names to featured projects', () => {
-    for (const id of Object.keys(NEXT_LABELS)) expect(featuredIds, id).toContain(id)
   })
 
   it('gives every project a one-line tagline', () => {
@@ -182,7 +190,7 @@ describe('project data', () => {
     expect(misplaced).toEqual([])
   })
 
-  it('marks every project as an internal system, an external project or a personal one', () => {
+  it('marks every project as an internal system, an external project, a personal one or client work', () => {
     expect(Object.fromEntries(featuredProjects.map((p) => [p.id, p.type]))).toEqual(PROJECT_TYPES)
   })
 
@@ -195,6 +203,15 @@ describe('project data', () => {
   it('links each project to the live site the user gave, and no others', () => {
     const linked = Object.fromEntries(featuredProjects.filter((p) => p.liveUrl).map((p) => [p.id, p.liveUrl]))
     expect(linked).toEqual(LIVE_URLS)
+  })
+
+  it('gives no confidential project a link, and marks all client work confidential', () => {
+    const clientWork = featuredProjects.filter((p) => p.type === 'client')
+    expect(clientWork.map((p) => p.id)).toEqual(['jungfps', 'carmel-coffee-pos', 'dental-ioulios'])
+    for (const project of featuredProjects) {
+      expect(Boolean(project.confidential), project.id).toBe(project.type === 'client')
+      if (project.confidential) expect(project.liveUrl, project.id).toBeUndefined()
+    }
   })
 
   it('gives every project the still of its devices that `npm run stills` renders', () => {

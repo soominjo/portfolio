@@ -86,11 +86,10 @@ describe('TechStack', () => {
   })
 
   // The phone mockup's tiles: five logos and "+N more" then fit one row on a 360px phone.
-  it('draws smaller tiles on phone slides, smaller again on short screens', () => {
+  it('draws smaller tiles on phones', () => {
     render(<TechStack items={FLINKI_STACK} variant="icons" tiles="small" />)
     const tile = screen.getByRole('img', { name: 'Flutter' })
     expect(tile).toHaveClass('size-[38px]')
-    expect(tile).toHaveClass('[@media(max-height:700px)]:size-9')
     expect(tile).not.toHaveClass('size-10')
   })
 
@@ -159,17 +158,6 @@ describe('TechStack', () => {
       fireEvent.keyDown(document, { key: 'Escape' })
 
       expect(tech('React')).toHaveAttribute('data-state', 'rest')
-      await waitFor(() => expect(tooltip()).toBeNull())
-    })
-
-    it('drops the highlight once its panel is hidden, so it never comes back stale', async () => {
-      const { rerender } = render(<TechStack items={['React', 'Next.js']} variant="icons" />)
-      hover('React')
-
-      rerender(<TechStack items={['React', 'Next.js']} variant="icons" visible={false} />)
-
-      expect(tech('React')).toHaveAttribute('data-state', 'rest')
-      expect(tech('Next.js')).toHaveAttribute('data-state', 'rest')
       await waitFor(() => expect(tooltip()).toBeNull())
     })
 

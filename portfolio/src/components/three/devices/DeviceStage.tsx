@@ -30,8 +30,10 @@ function neighbours(slides: readonly DeviceSlide[], index: number): DeviceSlide[
  * once, and later ones swap their devices in place and cross-fade their
  * screens (or switch at once, with `instant`); it reports when the active
  * slide's screens are on; the lid opens the first time the stage is in view; the devices
- * lean toward the cursor. Frames are drawn only while something moves.
- * Reduced motion skips every animation but still swaps the screens.
+ * lean toward the cursor, and float gently all the while. The float never
+ * settles, so frames are drawn for as long as the stage is in view, and stop
+ * when it is not. Reduced motion skips every animation, the float included,
+ * but still swaps the screens; frames are then drawn only while something changes.
  */
 export default function DeviceStage({ slides, activeIndex, fallback, className, instant = false, onReady, onUnavailable }: DeviceStageProps) {
   const containerRef = useRef<HTMLDivElement>(null)
@@ -86,6 +88,11 @@ export default function DeviceStage({ slides, activeIndex, fallback, className, 
       requestFrameRef.current = () => {}
     }
   }, [inView])
+
+  // The idle float, unless the visitor prefers reduced motion. Setting it asks for a frame.
+  useEffect(() => {
+    sceneRef.current?.setIdle(!reduceMotion)
+  }, [reduceMotion])
 
   useEffect(() => {
     const scene = sceneRef.current

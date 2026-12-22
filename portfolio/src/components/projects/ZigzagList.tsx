@@ -1,59 +1,68 @@
 import { MotionConfig, motion, useReducedMotion } from 'framer-motion'
-import { useEffect, useMemo, useRef } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
+import { COMPOSITION } from '../three/devices/framing'
 import { DeviceCell } from './DeviceCell'
 import { LiveStage } from './LiveStage'
-import { ProjectPanel } from './ProjectPanel'
+import { ProjectPanel, type PanelLayout } from './ProjectPanel'
 import type { ShowcaseLayoutProps } from './showcaseTypes'
 import { useActiveRow } from './useActiveRow'
 import { useCellRefs } from './useCellRefs'
 
 /** Tailwind's `lg`: from here text and devices sit side by side; below it, devices on top. */
 export const DESKTOP_ROWS_QUERY = '(min-width: 64rem)'
+/** The `tab` breakpoint (720px): from here the text under the devices takes two columns; below it, one. */
+export const TWO_COLUMN_QUERY = '(min-width: 45rem)'
+/** Phones under 360px wide (a 320px iPhone SE): four logos, so the stack keeps to one row. */
+export const NARROW_QUERY = '(max-width: 359px)'
 
 /**
- * The device cell's shape. The user asked for rows tall enough to show each
- * backdrop scene's figures, traces and labels: at 16 / 13 FLUX's heartbeat
- * trace loses its peak at the cell's top, so 16 / 14 is as low as it goes.
+ * The device cell's shape: the 3D composition's own (framing.ts), so the
+ * devices keep their size and no empty band is left above or below them. The
+ * owner chose these shorter rows on 2026-12-22, accepting that the backdrop
+ * scenes lose their top and bottom edges (the cell was 16 / 14 before, tall
+ * enough to show every scene whole).
  */
-export const ZIGZAG_CELL_ASPECT = '16 / 14'
+export const ZIGZAG_CELL_ASPECT = `${COMPOSITION.width} / ${COMPOSITION.height}`
 
 const EASE = [0.22, 1, 0.36, 1] as const
 const ROW_PREFIX = 'project-row-'
+const NARROW_MAX_ICONS = 4
+
+// Below `lg` a hairline parts the rows. The first row starts right under the section header.
+const ROW = 'border-t border-white/[0.07] py-8 first:border-t-0 first:pt-0 light:border-slate-200 lg:border-t-0 lg:py-6'
+// Full width on phones, 90% and to one side in turn on tablets, its grid column on desktop.
+// Never taller than most of the screen, so a phone held sideways still shows the devices whole.
+const CELL = 'order-first max-h-[72svh] w-full rounded-2xl tab:w-[90%] lg:w-full'
+
+function panelLayout(sideBySide: boolean, twoColumns: boolean): PanelLayout {
+  if (sideBySide) return 'row'
+  return twoColumns ? 'wide' : 'stack'
+}
 
 /**
- * Featured Projects from 720px: every project in one list, text and devices
- * swapping sides on each row. The row crossing the middle of the screen gets
- * the live 3D stage; the rest show their stills.
+ * Featured Projects at every width: all the projects in one list. From 1024px
+ * text and devices sit side by side and swap sides on each row; below that the
+ * devices come first and the text follows, in two columns from 720px and in
+ * one on phones. The row crossing the middle of the screen gets the live 3D
+ * stage; the rest show their stills, which float while they are on screen.
  */
-export function ZigzagList({ projects, slides, theme, startIndex, onActiveChange, onOpenDetails }: ShowcaseLayoutProps) {
+export function ZigzagList({ projects, slides, theme, onOpenDetails }: ShowcaseLayoutProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const sideBySide = useMediaQuery(DESKTOP_ROWS_QUERY)
+  const twoColumns = useMediaQuery(TWO_COLUMN_QUERY)
+  const narrow = useMediaQuery(NARROW_QUERY)
   const rowIds = useMemo(() => projects.map((project) => ROW_PREFIX + project.id), [projects])
   const active = useActiveRow(rowIds)
   const { cells, refs } = useCellRefs(projects.length)
-  const started = useRef(false)
+  // True while the live stage shows over the active row's cell, whose still then hides.
+  const [stageShowing, setStageShowing] = useState(false)
   // MotionConfig's reducedMotion="user" drops the rise but keeps the fade; rows appear at once instead.
   const reduceMotion = useReducedMotion() ?? false
-
-  useEffect(() => {
-    if (active !== null) onActiveChange(active)
-  }, [active, onActiveChange])
-
-  // Coming from the phone deck (a rotated tablet, a resized window), bring the
-  // project you were on into view, but only while the list itself is on screen.
-  useEffect(() => {
-    if (started.current) return
-    started.current = true
-    const container = containerRef.current
-    const row = document.getElementById(rowIds[startIndex] ?? '')
-    if (startIndex <= 0 || !container || !row) return
-    const box = container.getBoundingClientRect()
-    if (box.top < window.innerHeight && box.bottom > 0) row.scrollIntoView({ block: 'center', behavior: 'instant' })
-  }, [rowIds, startIndex])
+  const layout = panelLayout(sideBySide, twoColumns)
 
   return (
-    <div ref={containerRef} className="clear-side-nav relative px-6 pb-16">
+    <div ref={containerRef} className="clear-side-nav relative px-6 pb-10">
       <MotionConfig reducedMotion="user">
         <ol role="list" aria-label="Projects" className="mx-auto max-w-[1240px]">
           {projects.map((project, index) => {
@@ -67,18 +76,27 @@ export function ZigzagList({ projects, slides, theme, startIndex, onActiveChange
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.15 }}
                 transition={{ duration: 0.7, ease: EASE }}
-                className="border-t border-white/[0.07] py-10 first:border-t-0 light:border-slate-200 lg:border-t-0 lg:py-14"
+                className={ROW}
               >
-                <div className={`grid items-center gap-8 lg:gap-14 ${flip ? 'lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]' : 'lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]'}`}>
+                <div className={`grid items-center gap-6 tab:gap-8 lg:gap-14 ${flip ? 'lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]' : 'lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]'}`}>
                   <div className={flip ? 'lg:order-2' : ''}>
-                    <ProjectPanel project={project} index={index} total={projects.length} layout={sideBySide ? 'row' : 'wide'} onOpenDetails={onOpenDetails} />
+                    <ProjectPanel
+                      project={project}
+                      index={index}
+                      total={projects.length}
+                      layout={layout}
+                      maxIcons={layout === 'stack' && narrow ? NARROW_MAX_ICONS : undefined}
+                      onOpenDetails={onOpenDetails}
+                    />
                   </div>
                   <DeviceCell
                     ref={refs[index]}
                     slide={slides[index]}
                     theme={theme}
+                    covered={stageShowing && index === active}
+                    floatLate={flip}
                     style={{ aspectRatio: ZIGZAG_CELL_ASPECT }}
-                    className={`order-first w-[90%] rounded-2xl lg:w-full ${flip ? 'ml-auto lg:order-1 lg:ml-0' : 'lg:order-none'}`}
+                    className={`${CELL} ${flip ? 'tab:ml-auto lg:order-1 lg:ml-0' : 'lg:order-none'}`}
                   />
                 </div>
               </motion.li>
@@ -93,6 +111,7 @@ export function ZigzagList({ projects, slides, theme, startIndex, onActiveChange
         slides={slides}
         activeIndex={active ?? 0}
         theme={theme}
+        onShowingChange={setStageShowing}
       />
     </div>
   )

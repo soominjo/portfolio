@@ -53,13 +53,14 @@ export function Contact() {
             </h2>
             <div className="max-w-[520px] space-y-5 text-lg leading-relaxed text-slate-300 light:text-slate-700">
               <p>
-                I&apos;m Genessis, a full-stack developer based in Cavite, Philippines. I got my
-                start at Inner SPARC Realty, where I was promoted from intern after building a
-                commission monitoring system that 128 people rely on, boosting efficiency by
-                30%. At <ExternalBioLink href="https://www.hytel.io/">Hytel</ExternalBioLink>, I
-                worked in QA across several enterprise projects before moving into full-stack
-                work on <ExternalBioLink href="https://flinki.co/">Flinki</ExternalBioLink>, the
-                world&apos;s first AI-powered identity engine for sports and adventure.
+                I&apos;m Genessis, an AI engineer based in Cavite, Philippines. I got my start at
+                Inner SPARC Realty, where I was promoted from IT intern after building, as the
+                only developer, a commission monitoring system that 100+ people rely on,
+                improving efficiency by 30%. At{' '}
+                <ExternalBioLink href="https://www.hytel.io/">Hytel</ExternalBioLink>, I worked in
+                QA across five products before leading the web app for{' '}
+                <ExternalBioLink href="https://flinki.co/">Flinki</ExternalBioLink>, a sports
+                achievement platform, where I tune its LLM features on Gemini and Claude.
               </p>
               <p>
                 In my spare time I play video games, hit the gym, and build side projects.

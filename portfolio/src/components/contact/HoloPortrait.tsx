@@ -1,10 +1,11 @@
-import portrait640 from '../../assets/portrait-640.webp'
-import portrait1100 from '../../assets/portrait.webp'
+import portrait640 from '../../assets/portrait-desk-640.webp'
+import portrait1100 from '../../assets/portrait-desk.webp'
 
 /**
- * The portrait in the chat terminal's glass frame. The photo is drawn 118%
- * tall from 6% down, so its bottom (which carries a small watermark on the
- * pocket) always stays outside the frame: a head-and-shoulders crop.
+ * The portrait in the chat terminal's glass frame: a 4:5 photo at his desk
+ * that fills the frame. The frame is shorter than the photo, so the crop is
+ * anchored a little above the middle, which keeps his head clear of the top
+ * edge and the laptop in view.
  */
 export function HoloPortrait() {
   return (
@@ -26,6 +27,7 @@ export function HoloPortrait() {
         </div>
 
         <div className="relative h-[380px] overflow-hidden sm:h-[430px]">
+          {/* The glow and the grid show until the lazy photo has loaded over them. */}
           <div
             aria-hidden="true"
             className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_62%,rgba(99,102,241,0.3),transparent_66%)] light:bg-[radial-gradient(ellipse_at_50%_62%,rgba(99,102,241,0.14),transparent_66%)]"
@@ -39,10 +41,10 @@ export function HoloPortrait() {
             srcSet={`${portrait640} 640w, ${portrait1100} 1100w`}
             sizes="(min-width: 1024px) 440px, 90vw"
             width={640}
-            height={854}
+            height={800}
             alt="Genessis Contreras"
             loading="lazy"
-            className="absolute top-[6%] left-1/2 h-[118%] w-auto max-w-none -translate-x-1/2 drop-shadow-[0_0_22px_rgba(34,211,238,0.2)]"
+            className="absolute inset-0 h-full w-full object-cover object-[45%_30%]"
           />
           <div aria-hidden="true" className="chat-scanlines" />
         </div>

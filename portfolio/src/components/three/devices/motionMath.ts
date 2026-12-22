@@ -12,7 +12,8 @@ export interface SpringState {
 // Small fixed substeps keep stiff springs stable; a stalled tab's huge frame
 // gap is capped so the animation resumes instead of jumping.
 const MAX_SUBSTEP_SECONDS = 1 / 120
-const MAX_FRAME_SECONDS = 0.1
+/** The longest step one frame may advance an animation by, in seconds. */
+export const MAX_FRAME_SECONDS = 0.1
 const SETTLE_EPSILON = 1e-3
 
 /** Advances a damped spring toward `target` (semi-implicit Euler). Returns a new state. */

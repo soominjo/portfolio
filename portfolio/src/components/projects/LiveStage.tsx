@@ -41,8 +41,13 @@ interface LiveStageProps {
   readonly slides: readonly DeviceSlide[]
   readonly activeIndex: number
   readonly theme: Theme
-  /** True while the stage must not show, e.g. while the phone deck is mid-swipe. */
-  readonly hidden?: boolean
+  /**
+   * Told whenever the stage starts or stops showing over its target, before
+   * the browser paints: the cell under it hides its still meanwhile, since the
+   * live devices float and a project without a backdrop scene is see-through.
+   * Pass a stable function.
+   */
+  readonly onShowingChange?: (showing: boolean) => void
 }
 
 /**
@@ -53,7 +58,7 @@ interface LiveStageProps {
  * another project's cell. Without WebGL it draws nothing, not even the
  * backdrop; the cells already show their stills.
  */
-export function LiveStage({ container, target, standby = null, slides, activeIndex, theme, hidden = false }: LiveStageProps) {
+export function LiveStage({ container, target, standby = null, slides, activeIndex, theme, onShowingChange }: LiveStageProps) {
   const rootRef = useRef<HTMLDivElement>(null)
   // Where the stage sits, which cell that box was measured from, and whether
   // the cell had stopped moving (two frames alike).
@@ -64,10 +69,10 @@ export function LiveStage({ container, target, standby = null, slides, activeInd
   const reduceMotion = useReducedMotion() ?? false
 
   // Measured from the next frame, once the new cell has laid out, and on every
-  // frame for a second after that, after the container or the cell resizes,
-  // and after each hide (the deck settling), so the stage keeps up with a cell
-  // still moving into place. The container is read in the frame, not here: on
-  // the first mount a parent's ref attaches after this effect runs.
+  // frame for a second after that and after the container or the cell
+  // resizes, so the stage keeps up with a cell still moving into place. The
+  // container is read in the frame, not here: on the first mount a parent's
+  // ref attaches after this effect runs.
   useLayoutEffect(() => {
     const cell = target ?? standby
     if (!cell) return undefined
@@ -103,7 +108,7 @@ export function LiveStage({ container, target, standby = null, slides, activeInd
       cancelAnimationFrame(frame)
       observer?.disconnect()
     }
-  }, [container, target, standby, hidden])
+  }, [container, target, standby])
 
   // A box measured for another cell doesn't count: the stage stays hidden
   // until it has moved, and until its cell has come to rest. Meanwhile it
@@ -113,7 +118,12 @@ export function LiveStage({ container, target, standby = null, slides, activeInd
   const placed = ours && placement.still
   // It also waits for the 3D stage to say the active project's screens are on,
   // so a screenshot still loading never leaves the last project's picture showing.
-  const showing = placed && !hidden && !unavailable && readyIndex === activeIndex
+  const showing = placed && !unavailable && readyIndex === activeIndex
+
+  // A layout effect, so the cell's still comes back in the same paint the stage leaves in.
+  useLayoutEffect(() => {
+    onShowingChange?.(showing)
+  }, [showing, onShowingChange])
 
   return (
     <div
