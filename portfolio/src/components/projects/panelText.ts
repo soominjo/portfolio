@@ -17,16 +17,13 @@ const TYPE_LABELS: Readonly<Record<ProjectType, string>> = {
   client: 'Client Project',
 }
 
-// What stands in for the role on client work under confidentiality.
-const CONFIDENTIAL = 'Confidential'
-
 // Longest titles, in characters, that still get the larger type sizes.
 const LARGE_TITLE_MAX = 12
 const MEDIUM_TITLE_MAX = 18
 
-/** "External Project · Full-Stack Developer", or "Client Project · Confidential" for confidential work. */
-export function metaLine(project: Pick<Project, 'type' | 'role' | 'confidential'>): string {
-  return `${TYPE_LABELS[project.type]} · ${project.confidential ? CONFIDENTIAL : project.role}`
+/** "External Project · Full-Stack Developer". */
+export function metaLine(project: Pick<Project, 'type' | 'role'>): string {
+  return `${TYPE_LABELS[project.type]} · ${project.role}`
 }
 
 /** Two-digit project number: 1 → "01". */

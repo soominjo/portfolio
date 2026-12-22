@@ -26,8 +26,8 @@ const SHOWCASE_IDS = [
 ]
 
 // The live sites the user listed on 2026-11-15. CMS and Leads have none, and
-// TMS sits behind a company login, so it has none either. Client work is
-// confidential and never links anywhere.
+// TMS sits behind a company login, so it has none either. Client work has
+// no public link.
 const LIVE_URLS: Readonly<Record<string, string>> = {
   flinki: 'https://flinki.co/',
   'unwnd-cafe': 'https://unwnd-cafe.vercel.app/',
@@ -41,7 +41,7 @@ const LIVE_URLS: Readonly<Record<string, string>> = {
 
 // Internal systems ran inside an employer; external projects were built for a
 // client or the public; personal ones are side projects (the user counts
-// unwnd.cafe among them, 2026-12-22); client ones are confidential freelance work.
+// unwnd.cafe among them, 2026-12-22); client ones are freelance work.
 const PROJECT_TYPES: Readonly<Record<string, ProjectType>> = {
   flinki: 'external',
   'commission-monitoring-system': 'internal',
@@ -205,13 +205,10 @@ describe('project data', () => {
     expect(linked).toEqual(LIVE_URLS)
   })
 
-  it('gives no confidential project a link, and marks all client work confidential', () => {
+  it('gives client work no link', () => {
     const clientWork = featuredProjects.filter((p) => p.type === 'client')
     expect(clientWork.map((p) => p.id)).toEqual(['jungfps', 'carmel-coffee-pos', 'dental-ioulios'])
-    for (const project of featuredProjects) {
-      expect(Boolean(project.confidential), project.id).toBe(project.type === 'client')
-      if (project.confidential) expect(project.liveUrl, project.id).toBeUndefined()
-    }
+    for (const project of clientWork) expect(project.liveUrl, project.id).toBeUndefined()
   })
 
   it('gives every project the still of its devices that `npm run stills` renders', () => {

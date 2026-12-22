@@ -3,7 +3,7 @@
 
 /**
  * The showcase order the owner chose on 2026-12-22: one list, 01 to 14, by
- * project id. The last three are confidential client projects.
+ * project id. The last three are client projects.
  */
 export const SHOWCASE_ORDER: readonly string[] = [
   'commission-monitoring-system',

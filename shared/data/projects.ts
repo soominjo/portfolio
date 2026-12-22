@@ -118,17 +118,16 @@ export const featuredProjects: Project[] = [
     isFeatured: true,
   },
 
-  // Client work under confidentiality: screenshots only, no link, no client detail.
+  // Client work: screenshots only, with no public link.
   // JungFPS's screenshots show its built-in sample content, not the live site's.
   {
     id: 'jungfps',
     title: 'JungFPS',
     category: 'engineering',
     type: 'client',
-    confidential: true,
     tagline: "A gaming creator's portfolio that he edits himself, right on the page.",
     purpose:
-      'A portfolio site for a gaming content creator. Visitors get a fast, pre-rendered page; the creator signs in and edits everything on it himself: profile, stats, brand logos, projects, achievements and rates. Each save rebuilds the page, so visitors never wait on the database. Client project; the details are confidential.',
+      'A portfolio site for a gaming content creator. Visitors get a fast, pre-rendered page; the creator signs in and edits everything on it himself: profile, stats, brand logos, projects, achievements and rates. Each save rebuilds the page, so visitors never wait on the database.',
     role: 'Full-Stack Developer',
     techStack: ['Next.js', 'React', 'TypeScript', 'Tailwind CSS', 'Supabase', 'Zod', 'Vercel'],
     imageUrl: '/projects/jungfps.webp',
@@ -144,10 +143,9 @@ export const featuredProjects: Project[] = [
     title: 'Carmel Coffee POS',
     category: 'engineering',
     type: 'client',
-    confidential: true,
     tagline: 'A café point of sale: orders, inventory and profit in one place.',
     purpose:
-      'A point-of-sale prototype for a café, still in progress. The counter takes orders with sizes, add-ons, discounts and several payment types; behind it are PIN sign-in for five roles, recipe-based inventory, shifts and cash, reports, multiple branches and an offline mode that syncs sales later. Client project; the details are confidential.',
+      'A point-of-sale prototype for a café, still in progress. The counter takes orders with sizes, add-ons, discounts and several payment types; behind it are PIN sign-in for five roles, recipe-based inventory, shifts and cash, reports, multiple branches and an offline mode that syncs sales later.',
     role: 'Frontend Developer',
     techStack: ['HTML', 'CSS', 'JavaScript'],
     imageUrl: '/projects/carmel-coffee-pos.webp',
@@ -163,10 +161,9 @@ export const featuredProjects: Project[] = [
     title: 'Dental Ioúlios',
     category: 'engineering',
     type: 'client',
-    confidential: true,
     tagline: 'A calm, boutique website for a dental clinic, with online booking.',
     purpose:
-      'A website prototype for a boutique dental clinic, still in progress: services with a page per treatment, client results, a clinic gallery, patient video stories and a four-step booking flow, in light and dark mode. Client project; the details are confidential.',
+      'A website prototype for a boutique dental clinic, still in progress: services with a page per treatment, client results, a clinic gallery, patient video stories and a four-step booking flow, in light and dark mode.',
     role: 'Frontend Developer',
     techStack: ['React', 'Tailwind CSS', 'JavaScript', 'HTML'],
     imageUrl: '/projects/dental-ioulios.webp',
