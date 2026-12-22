@@ -7,8 +7,9 @@
    get the phone menu instead, as on hamishw.com. */
 @custom-variant desk (@media (min-width: 48rem) and (min-height: 43rem));
 
-/* "tab" (720px): from here Featured Projects is the zigzag list; below it,
-   the phone swipe deck. The iPad mini held upright (744px) gets the list. */
+/* "tab" (720px): from here Featured Projects sets each project's text in two
+   columns under its devices; below it, in one, with the phone type scale. The
+   iPad mini held upright (744px) gets the two columns. */
 @theme {
   --breakpoint-tab: 45rem;
 }
@@ -429,43 +430,19 @@
   50% { transform: scale(1.12); opacity: 0.55; }
 }
 
-/* The phone deck's Next pill: a new preview fades up into place (NextProjectButton). */
-@keyframes next-in {
-  from { opacity: 0; transform: translateY(4px); }
+/* Featured Projects: a device still drifts up a little and back while its cell
+   is on screen (DeviceCell), so the rows the live 3D stage isn't on move too.
+   Every second row starts half a cycle on, so neighbours don't move together. */
+@keyframes still-float {
+  to { transform: translateY(-1.4%); }
 }
 
-/* A phone deck slide held sideways (SwipeDeck's SHORT_WIDE_QUERY): where its text column is
-   taller than the text block, the column fades out at the bottom while more of it is below,
-   so no line is cut off at the edge above the controls. The button column (the right half)
-   stays crisp. The fade goes as the text scrolls to its end; with nothing to scroll there's
-   no fade. Browsers without scroll-driven animations keep it on. */
-@property --deck-fade {
-  syntax: '<length>';
-  inherits: false;
-  initial-value: 0px;
+.still-float {
+  animation: still-float 6s ease-in-out infinite alternate;
 }
 
-@keyframes deck-fade-out {
-  from { --deck-fade: 20px; }
-  to { --deck-fade: 0px; }
-}
-
-@media (max-height: 519px) and (min-width: 560px) {
-  .deck-text {
-    mask-image: linear-gradient(to bottom, #000 calc(100% - var(--deck-fade)), transparent), linear-gradient(#000, #000);
-    mask-position: left top, right top;
-    mask-size: 50% 100%;
-    mask-repeat: no-repeat;
-    animation: deck-fade-out linear both;
-    animation-timeline: scroll(self);
-  }
-
-  @supports not (animation-timeline: scroll()) {
-    .deck-text {
-      --deck-fade: 20px;
-      animation: none;
-    }
-  }
+.still-float-late {
+  animation-delay: -6s;
 }
 
 /* Holds the orb's place until WebGL draws it, and stands in without WebGL. */
@@ -479,7 +456,8 @@
   .chat-scanlines::after,
   .chat-blocks > i,
   .chat-status::before,
-  .chat-halo {
+  .chat-halo,
+  .still-float {
     animation: none;
   }
 }

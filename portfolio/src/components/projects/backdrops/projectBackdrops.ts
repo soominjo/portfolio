@@ -3,7 +3,9 @@ import type { Palette, ProjectBackdrop, Rgb, SceneId, Tint } from './backdropTyp
 // Which scene each project shows behind its devices, in colours taken from the
 // project's own screenshot. A project missing from here shows only its cell's
 // neutral glow (cellGlow). Picked by the user on 2026-11-12 to 2026-11-15; see
-// docs/superpowers/specs/2026-11-15-project-backdrops-design.md.
+// docs/superpowers/specs/2026-11-15-project-backdrops-design.md. The three
+// client projects (2026-12-22) reuse a scene each, in their own colours; no
+// project shares a scene with the row before or after it.
 
 const tint = (red: number, green: number, blue: number, alpha: number): Tint => ({ rgb: [red, green, blue], alpha })
 
@@ -87,6 +89,24 @@ export const PROJECT_BACKDROPS: Readonly<Record<string, ProjectBackdrop>> = {
     'aurora',
     { line: tint(249, 168, 212, 0.15), glow: tint(16, 185, 129, 0.14), corner: tint(236, 72, 153, 0.1), accent: [244, 114, 182], accent2: [52, 211, 153], accent3: [167, 139, 250] },
     { line: tint(190, 24, 93, 0.12), glow: tint(16, 185, 129, 0.08), corner: tint(236, 72, 153, 0.08), accent: [219, 39, 119], accent2: [5, 150, 105], accent3: [124, 58, 237] },
+  ),
+  // JungFPS's black and signal red: Switchboard's traces, pulsing like a live stream.
+  jungfps: backdrop(
+    'circuit',
+    { line: tint(248, 113, 113, 0.15), glow: tint(238, 27, 36, 0.22), corner: tint(160, 18, 26, 0.12), accent: [255, 86, 92] },
+    { line: tint(185, 28, 28, 0.12), glow: tint(238, 27, 36, 0.09), corner: tint(238, 27, 36, 0.07), accent: [200, 16, 28] },
+  ),
+  // Carmel Coffee's cream and forest green: café steam over a latte-coloured corner.
+  'carmel-coffee-pos': backdrop(
+    'steam',
+    { line: tint(246, 240, 233, 0.15), glow: tint(38, 104, 82, 0.24), corner: tint(214, 178, 128, 0.12), accent: [235, 228, 215] },
+    { line: tint(120, 92, 66, 0.14), glow: tint(30, 71, 57, 0.1), corner: tint(190, 150, 100, 0.08), accent: [30, 71, 57] },
+  ),
+  // Dental Ioúlios's sand walls, olive and wood: the aurora as soft, warm light.
+  'dental-ioulios': backdrop(
+    'aurora',
+    { line: tint(236, 194, 139, 0.14), glow: tint(198, 152, 106, 0.2), corner: tint(128, 132, 88, 0.12), accent: [236, 194, 139], accent2: [150, 156, 104], accent3: [168, 118, 70] },
+    { line: tint(135, 86, 38, 0.12), glow: tint(198, 152, 106, 0.12), corner: tint(115, 106, 91, 0.08), accent: [168, 118, 70], accent2: [104, 110, 66], accent3: [135, 86, 38] },
   ),
 }
 

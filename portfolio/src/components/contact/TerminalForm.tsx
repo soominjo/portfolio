@@ -136,7 +136,7 @@ export function TerminalForm({ onBack }: TerminalFormProps) {
               label="name"
               autoComplete="name"
               maxLength={CONTACT_LIMITS.name}
-              placeholder="Jane Smith"
+              placeholder="Genessis Contreras"
               error={errors.name?.message}
               {...register('name')}
             />
@@ -146,7 +146,7 @@ export function TerminalForm({ onBack }: TerminalFormProps) {
               type="email"
               autoComplete="email"
               maxLength={CONTACT_LIMITS.email}
-              placeholder="jane@company.com"
+              placeholder="genessis@company.com"
               error={errors.email?.message}
               {...register('email')}
             />

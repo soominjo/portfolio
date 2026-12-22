@@ -1,9 +1,11 @@
 import type { Project } from '../types/project'
 
-// Grouped by category, engineering first, then QA; `order` sorts within each
-// category (the resume and the chat use it). The showcase takes its own order
-// from showcase.ts, and its device finishes follow that order, so neighbours
-// there never share a device pair or a finish.
+// Grouped by category, engineering first, then QA; `order` numbers the entries
+// within each category. The order people see lives in showcase.ts
+// (SHOWCASE_ORDER): the showcase follows it, and so do its device finishes, so
+// neighbours there never share a device pair or a finish, and the chatbot
+// lists the projects in it too. The resume page has its own Key Projects
+// (resume.ts).
 // Commission, Leads and TMS have no live site to capture a tablet screenshot
 // from, so their tablets show a crop of the desktop shot (the user's call).
 export const featuredProjects: Project[] = [
@@ -16,9 +18,9 @@ export const featuredProjects: Project[] = [
     liveUrl: 'https://flinki.co/',
     tagline: 'An AI-powered identity engine for sport and adventure.',
     purpose:
-      "The world's first AI-powered identity engine for sports and adventure — Flinki lets athletes build a digital sports CV, discover local and global events, and shop gear, connecting athletes, clubs, and organizations around a shared sporting lifestyle.",
-    role: 'Full-Stack Developer',
-    techStack: ['Flutter', 'Dart', 'React', 'Node.js', 'TypeScript', 'Cloud SQL', 'Genkit', 'TryTerra', 'Mapbox'],
+      'An AI-powered sports platform where athletes log achievements and workouts, sync their wearables and build a shareable sports CV. I lead its web app and tune the LLM features behind its chatbot, CV Studio and achievement chat.',
+    role: 'Lead Engineer',
+    techStack: ['React', 'TypeScript', 'Node.js', 'Fastify', 'PostgreSQL', 'Prisma', 'Gemini', 'Claude', 'Genkit', 'Stripe'],
     imageUrl: '/projects/flinki.webp',
     mobileImageUrl: '/projects/flinki-mobile.webp',
     devices: 'laptop+phone',
@@ -31,11 +33,11 @@ export const featuredProjects: Project[] = [
     title: 'Commission Monitoring System',
     category: 'engineering',
     type: 'internal',
-    tagline: 'Tranches, commissions and receivables, automated for a 128-user realty team.',
+    tagline: 'Commissions, tranche invoices and receivables, automated for a realty team of 100+.',
     purpose:
-      'A full-featured real estate platform automating tranche generation, commission calculations, and receivables tracking. Deployed to 128 users at Inner SPARC Realty, boosting operational efficiency by 30%.',
+      "An internal platform that computes agent commissions, generates tranche invoices and tracks receivables for a realty company's 100+ users. Built as the only developer at Inner SPARC Realty; automating invoices and commissions improved operational efficiency by 30%.",
     role: 'Full-Stack Developer',
-    techStack: ['Python', 'Django', 'SQLite', 'Tailwind CSS'],
+    techStack: ['Python', 'Django', 'SQLite', 'Tailwind CSS', 'pandas'],
     imageUrl: '/projects/commission-monitoring-system.webp',
     devices: 'laptop+tablet',
     devicesImageUrl: '/projects/devices/commission-monitoring-system.webp',
@@ -46,7 +48,7 @@ export const featuredProjects: Project[] = [
     id: 'unwnd-cafe',
     title: 'unwnd.cafe',
     category: 'engineering',
-    type: 'external',
+    type: 'personal',
     liveUrl: 'https://unwnd-cafe.vercel.app/',
     tagline: 'A calm café storefront with its own in-house POS.',
     purpose:
@@ -86,7 +88,7 @@ export const featuredProjects: Project[] = [
     liveUrl: 'https://maneho-ai.web.app/',
     tagline: 'An AI assistant that reads your traffic citation and explains the law.',
     purpose:
-      'An AI-powered legal traffic assistant that decodes uploaded citations using Cloud Vision OCR and delivers context-aware legal reasoning powered by Gemini LLMs and Vertex AI vector search.',
+      "An AI-powered legal traffic assistant that decodes uploaded citations using Cloud Vision OCR and delivers context-aware legal reasoning with RAG over LTO regulations (Vertex AI embeddings, Firestore vector search, Gemini). Built during Hytel's Software Engineering Bootcamp.",
     role: 'Full-Stack Developer',
     techStack: ['React', 'Firebase', 'Google Vertex AI', 'Cloud Vision OCR', 'Gemini LLMs'],
     imageUrl: '/projects/maneho-ai.webp',
@@ -113,6 +115,66 @@ export const featuredProjects: Project[] = [
     devices: 'tablet+phone',
     devicesImageUrl: '/projects/devices/flux-fitness-tracker.webp',
     order: 6,
+    isFeatured: true,
+  },
+
+  // Client work under confidentiality: screenshots only, no link, no client detail.
+  // JungFPS's screenshots show its built-in sample content, not the live site's.
+  {
+    id: 'jungfps',
+    title: 'JungFPS',
+    category: 'engineering',
+    type: 'client',
+    confidential: true,
+    tagline: "A gaming creator's portfolio that he edits himself, right on the page.",
+    purpose:
+      'A portfolio site for a gaming content creator. Visitors get a fast, pre-rendered page; the creator signs in and edits everything on it himself: profile, stats, brand logos, projects, achievements and rates. Each save rebuilds the page, so visitors never wait on the database. Client project; the details are confidential.',
+    role: 'Full-Stack Developer',
+    techStack: ['Next.js', 'React', 'TypeScript', 'Tailwind CSS', 'Supabase', 'Zod', 'Vercel'],
+    imageUrl: '/projects/jungfps.webp',
+    screenFocusX: 0.4,
+    mobileImageUrl: '/projects/jungfps-mobile.webp',
+    devices: 'laptop+phone',
+    devicesImageUrl: '/projects/devices/jungfps.webp',
+    order: 7,
+    isFeatured: true,
+  },
+  {
+    id: 'carmel-coffee-pos',
+    title: 'Carmel Coffee POS',
+    category: 'engineering',
+    type: 'client',
+    confidential: true,
+    tagline: 'A café point of sale: orders, inventory and profit in one place.',
+    purpose:
+      'A point-of-sale prototype for a café, still in progress. The counter takes orders with sizes, add-ons, discounts and several payment types; behind it are PIN sign-in for five roles, recipe-based inventory, shifts and cash, reports, multiple branches and an offline mode that syncs sales later. Client project; the details are confidential.',
+    role: 'Frontend Developer',
+    techStack: ['HTML', 'CSS', 'JavaScript'],
+    imageUrl: '/projects/carmel-coffee-pos.webp',
+    screenFocusX: 0,
+    tabletImageUrl: '/projects/carmel-coffee-pos-tablet.webp',
+    devices: 'laptop+tablet',
+    devicesImageUrl: '/projects/devices/carmel-coffee-pos.webp',
+    order: 8,
+    isFeatured: true,
+  },
+  {
+    id: 'dental-ioulios',
+    title: 'Dental Ioúlios',
+    category: 'engineering',
+    type: 'client',
+    confidential: true,
+    tagline: 'A calm, boutique website for a dental clinic, with online booking.',
+    purpose:
+      'A website prototype for a boutique dental clinic, still in progress: services with a page per treatment, client results, a clinic gallery, patient video stories and a four-step booking flow, in light and dark mode. Client project; the details are confidential.',
+    role: 'Frontend Developer',
+    techStack: ['React', 'Tailwind CSS', 'JavaScript', 'HTML'],
+    imageUrl: '/projects/dental-ioulios.webp',
+    screenFocusX: 0.3,
+    mobileImageUrl: '/projects/dental-ioulios-mobile.webp',
+    devices: 'pc+phone',
+    devicesImageUrl: '/projects/devices/dental-ioulios.webp',
+    order: 9,
     isFeatured: true,
   },
 

@@ -71,6 +71,8 @@ describe('the shared skill list', () => {
 
   // Pins which skills render as text. A typo in a name, or a combined entry
   // such as "Django / Laravel / PHP", would quietly lose its logo otherwise.
+  // Cloud Vision OCR is here because Vertex AI already shows Google Cloud's
+  // mark in the same row.
   it('has a logo for everything except tools Simple Icons lacks and concepts', () => {
     const textOnly = buildSkillRows(skillGroups)
       .flatMap((row) => row.items)
@@ -79,15 +81,30 @@ describe('the shared skill list', () => {
 
     expect([...textOnly].sort()).toEqual(
       [
-        'CI/CD',
-        'Computer Vision',
+        'Agile/Scrum',
+        'Cloud Vision OCR',
+        'Codex',
+        'Generative AI',
         'Genkit',
-        'Google Stitch',
-        'LLM Integration',
+        'HTML/CSS sanitization',
+        'LLM integration',
         'Playwright',
-        'RAG Pipelines',
-        'Vectorization',
+        'RAG',
+        'REST APIs',
+        'SQL',
         'Zustand',
+        'embeddings',
+        'grounding',
+        'guardrails',
+        'manual QA',
+        'output validation and retries',
+        'prompt engineering',
+        'prompt regression tests',
+        'quotas and kill switches',
+        'sandboxed rendering',
+        'structured outputs (Zod)',
+        'tool/function calling',
+        'vector search',
       ].sort(),
     )
   })

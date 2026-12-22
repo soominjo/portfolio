@@ -1,5 +1,4 @@
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
-import { useEffect } from 'react'
 import { readableOn } from '../../lib/brandColor'
 import { getTechIcon, type TechIcon } from '../../lib/techIcons'
 import {
@@ -25,8 +24,8 @@ const MORE = '+more'
 
 const TILE_BASE =
   'flex items-center justify-center rounded-[10px] border transition-[border-color,background-color,box-shadow] duration-300'
-// Phone slides take the mockup's tiles, so five logos and "+N more" fit one row at 360px.
-const TILE_SIZE = { regular: 'size-10', small: 'size-[38px] [@media(max-height:700px)]:size-9' } as const
+// Phones take the mockup's tiles, so five logos and "+N more" fit one row at 360px.
+const TILE_SIZE = { regular: 'size-10', small: 'size-[38px]' } as const
 const TILE_IDLE = 'border-indigo-500/25 bg-[#0e121b] light:border-slate-900/10 light:bg-[#f8fafc]'
 
 const MORE_BASE =
@@ -37,17 +36,11 @@ interface TechStackProps {
   readonly items: readonly string[]
   /** Logo tiles for tools; text chips for practices that have no logo. */
   readonly variant: 'icons' | 'chips'
-  /**
-   * False while the stack's panel is hidden. Scrolling to another project
-   * sends no pointer event the logos could hear, so this drops any highlight
-   * before it can reappear stale.
-   */
-  readonly visible?: boolean
   /** Most logo tiles before "+N more" (phones show fewer). */
   readonly maxIcons?: number
-  /** Most chips before "+N more" (short screens keep chips to one row). */
+  /** Most chips before "+N more". */
   readonly maxChips?: number
-  /** `small` on phone slides: 38px tiles, 36px on screens 700px tall or less. */
+  /** `small` on phones: 38px tiles. */
   readonly tiles?: keyof typeof TILE_SIZE
 }
 
@@ -57,14 +50,8 @@ interface TechStackProps {
  * as in the About tech stack, a logo shows its name and "+N more" lists the
  * rest.
  */
-export function TechStack({ items, variant, visible = true, maxIcons = MAX_ICONS, maxChips = MAX_CHIPS, tiles = 'regular' }: TechStackProps) {
+export function TechStack({ items, variant, maxIcons = MAX_ICONS, maxChips = MAX_CHIPS, tiles = 'regular' }: TechStackProps) {
   const activity = useActiveSkill()
-  const { clear } = activity
-
-  useEffect(() => {
-    if (!visible) clear()
-  }, [visible, clear])
-
   const limit = variant === 'icons' ? maxIcons : maxChips
   const shown = items.slice(0, limit)
   const rest = items.slice(limit)

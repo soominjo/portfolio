@@ -5,7 +5,7 @@ import { intersection, reducedMotion } from '../../test/controls'
 import type { DeviceSlide } from '../three/devices/deviceTypes'
 import { toDeviceSlide } from './deviceSlides'
 import { ENGINEERING_PROJECT, QA_PROJECT, mockMediaQueries } from './testProjects'
-import { DESKTOP_ROWS_QUERY, ZigzagList } from './ZigzagList'
+import { DESKTOP_ROWS_QUERY, TWO_COLUMN_QUERY, ZigzagList } from './ZigzagList'
 
 interface LiveProps {
   target: HTMLElement | null
@@ -30,17 +30,8 @@ const PROJECTS: Project[] = [
 ]
 const SLIDES = PROJECTS.map((project, index) => toDeviceSlide(project, index, { mirrored: index % 2 === 1 }))
 
-function renderList(overrides: { onActiveChange?: (index: number) => void; onOpenDetails?: (project: Project) => void } = {}) {
-  return render(
-    <ZigzagList
-      projects={PROJECTS}
-      slides={SLIDES}
-      theme="dark"
-      startIndex={0}
-      onActiveChange={overrides.onActiveChange ?? vi.fn()}
-      onOpenDetails={overrides.onOpenDetails ?? vi.fn()}
-    />,
-  )
+function renderList(overrides: { onOpenDetails?: (project: Project) => void } = {}) {
+  return render(<ZigzagList projects={PROJECTS} slides={SLIDES} theme="dark" onOpenDetails={overrides.onOpenDetails ?? vi.fn()} />)
 }
 
 function row(id: string): HTMLElement {
@@ -67,15 +58,19 @@ describe('ZigzagList', () => {
     expect(['flinki', 'switchboard', 'cadpractice'].map((id) => row(id).dataset.textSide)).toEqual(['left', 'right', 'left'])
   })
 
-  it('uses the row panel from 1024px and the wide panel below', () => {
-    const media = mockMediaQueries({ [DESKTOP_ROWS_QUERY]: true })
+  it('uses the row panel from 1024px, the wide panel from 720px and the stack panel on phones', () => {
+    const media = mockMediaQueries({ [DESKTOP_ROWS_QUERY]: true, [TWO_COLUMN_QUERY]: true })
     try {
       const { unmount } = renderList()
       expect(screen.getAllByRole('article')[0]).toHaveAttribute('data-layout', 'row')
       unmount()
-      media.change({ [DESKTOP_ROWS_QUERY]: false })
-      renderList()
+      media.change({ [TWO_COLUMN_QUERY]: true })
+      const tablet = renderList()
       expect(screen.getAllByRole('article')[0]).toHaveAttribute('data-layout', 'wide')
+      tablet.unmount()
+      media.change({})
+      renderList()
+      expect(screen.getAllByRole('article')[0]).toHaveAttribute('data-layout', 'stack')
     } finally {
       media.restore()
     }
@@ -83,12 +78,9 @@ describe('ZigzagList', () => {
 
   it('puts the live stage on the row crossing the middle of the screen', async () => {
     intersection.byId = { 'project-row-cadpractice': true }
-    const onActiveChange = vi.fn()
-    renderList({ onActiveChange })
+    renderList()
     await waitFor(() => expect(live.props?.activeIndex).toBe(2))
     expect(live.props?.target).toBe(within(row('cadpractice')).getByTestId('device-cell'))
-    // The report runs in an effect after the render above, so it is awaited too.
-    await waitFor(() => expect(onActiveChange).toHaveBeenCalledWith(2))
   })
 
   it('gives the live stage no cell until a row crosses the middle, so landing partway down never shows project 1', async () => {

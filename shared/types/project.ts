@@ -2,9 +2,10 @@ export type ProjectCategory = 'engineering' | 'qa'
 
 /**
  * Who a project was built for: an employer's own internal system, an external
- * project for a client or the public, or a personal side project.
+ * project an employer built for its client or the public, a personal side
+ * project, or freelance work for the developer's own client.
  */
-export type ProjectType = 'internal' | 'external' | 'personal'
+export type ProjectType = 'internal' | 'external' | 'personal' | 'client'
 
 /** Colour of the devices a project is shown on in the showcase. */
 export type DeviceFinish = 'silver' | 'black' | 'white'
@@ -24,6 +25,8 @@ export interface Project {
   type: ProjectType
   /** The project's public site; the showcase links to it when set. */
   liveUrl?: string
+  /** True for client work under confidentiality: no link, no client detail. */
+  confidential?: boolean
   /** Desktop screenshot, shown on the showcase laptop and PC. */
   imageUrl?: string
   /**

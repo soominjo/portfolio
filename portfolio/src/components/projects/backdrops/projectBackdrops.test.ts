@@ -8,10 +8,10 @@ import { SCENES } from './scenes'
 const isColour = (rgb: Rgb) => rgb.length === 3 && rgb.every((channel) => Number.isInteger(channel) && channel >= 0 && channel <= 255)
 
 describe('project backdrops', () => {
-  it('gives every featured project its own scene', () => {
+  // There are more projects than scenes, so scenes repeat; the next test keeps repeats apart.
+  it('gives every featured project a scene', () => {
     const scenes = featuredProjects.map((project) => backdropFor(project.id)?.scene)
     expect(scenes.every(Boolean)).toBe(true)
-    expect(new Set(scenes).size).toBe(featuredProjects.length)
   })
 
   it('never shows the same scene twice in a row', () => {

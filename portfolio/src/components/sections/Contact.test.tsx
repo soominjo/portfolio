@@ -26,7 +26,7 @@ describe('Contact', () => {
   it('greets with "Hi there" and the bio', () => {
     render(<Contact />)
     expect(screen.getByRole('heading', { level: 2, name: 'Hi there' })).toBeInTheDocument()
-    expect(screen.getByText(/I'm Genessis, a full-stack developer based in Cavite, Philippines\./)).toBeInTheDocument()
+    expect(screen.getByText(/I'm Genessis, an AI engineer based in Cavite, Philippines\./)).toBeInTheDocument()
     expect(screen.getByText(/feel free to drop me a line\./)).toBeInTheDocument()
   })
 
@@ -67,7 +67,7 @@ describe('Contact', () => {
     expect(photo).toHaveAttribute('loading', 'lazy')
     expect(photo.getAttribute('srcset')).toContain('1100w')
     expect(photo).toHaveAttribute('width', '640')
-    expect(photo).toHaveAttribute('height', '854')
+    expect(photo).toHaveAttribute('height', '800')
     for (const text of ['~ genessis/profile.webp', 'AVAILABLE', 'GENESSIS S. CONTRERAS', 'CAVITE · PH']) {
       expect(screen.getByText(text)).toBeInTheDocument()
     }

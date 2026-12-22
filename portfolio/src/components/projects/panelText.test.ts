@@ -8,11 +8,6 @@ describe('titleSizeClass for phone slides', () => {
     expect(titleSizeClass('Commission Monitoring System', 'slide')).toContain('text-[26px]')
   })
 
-  it('steps slide titles down again on short screens', () => {
-    expect(slideFontAt(titleSizeClass('Flinki', 'slide'), 390, 700)).toBe(36)
-    expect(titleSizeClass('Commission Monitoring System', 'slide')).toContain('[@media(max-height:700px)]:text-[24px]')
-  })
-
   // At 320 and 330 wide (a 360px Android set to a large display size), over 700px tall,
   // Switchboard and CADpractice broke mid-word at 42px; at 280 (a folded Galaxy Fold) 36px does.
   it('keeps a one-word title inside an upright slide at every phone width and height', () => {
@@ -26,7 +21,7 @@ describe('titleSizeClass for phone slides', () => {
 
   it('keeps the large title size where it fits', () => {
     expect(slideFontAt(titleSizeClass('CADpractice', 'slide'), 390, 844)).toBe(42)
-    expect(slideFontAt(titleSizeClass('CADpractice', 'slide'), 390, 664)).toBe(36)
+    expect(slideFontAt(titleSizeClass('CADpractice', 'slide'), 390, 664)).toBe(42)
   })
 })
 
@@ -104,59 +99,6 @@ describe('titleSizeClass for rows and the two-column layout', () => {
 
   it('sizes longer titles for the two-column layout separately', () => {
     expect(titleSizeClass('Commission Monitoring System', 'wide')).toBe('text-3xl tab:text-4xl')
-  })
-})
-
-// The sideways phone slide's title column (slide-wide, under 520px tall and
-// 560 to 719px wide), measured in the browser.
-const SIDEWAYS_COLUMNS: ReadonlyArray<readonly [viewport: number, column: number]> = [
-  [560, 240],
-  [568, 244],
-  [599, 259.5],
-  [600, 260],
-  [640, 280],
-  [719, 319.5],
-]
-
-// "Talent Management", the widest pair of words that should share a line, sets about 10.77
-// times its font size wide in Syne bold (258.4px at 24px, measured in the browser).
-const TWO_WORD_RATIO = 10.77
-
-/** The font size a list of pixel text classes, some capped by a max width, gives at a viewport width. */
-function sidewaysFontAt(classes: string, viewport: number): number {
-  let size = 0
-  for (const token of classes.split(' ')) {
-    const match = /^(?:max-\[(\d+)px\]:)?text-\[(\d+)px\]$/.exec(token)
-    // Tailwind's max width variants leave out the width itself (width < cap).
-    if (match && (match[1] === undefined || viewport < Number(match[1]))) size = Number(match[2])
-  }
-  return size
-}
-
-describe('titleSizeClass for the sideways phone slide', () => {
-  // At 568x320 (and 560 wide) Switchboard and CADpractice broke mid-word.
-  it('keeps a one-word title inside its column at every sideways width', () => {
-    const classes = titleSizeClass('CADpractice', 'slide-wide')
-    for (const [viewport, column] of SIDEWAYS_COLUMNS) {
-      expect(sidewaysFontAt(classes, viewport) * ONE_WORD_RATIO, `${viewport}px`).toBeLessThanOrEqual(column)
-    }
-  })
-
-  // At 560 and 568 wide, Leads Management System and Talent Management System took three
-  // lines at 24px, and the third was cut off on a 320px-tall screen.
-  it('keeps the longest titles to two lines at every sideways width', () => {
-    const classes = titleSizeClass('Talent Management System', 'slide-wide')
-    for (const [viewport, column] of SIDEWAYS_COLUMNS) {
-      expect(sidewaysFontAt(classes, viewport) * TWO_WORD_RATIO, `${viewport}px`).toBeLessThanOrEqual(column)
-    }
-  })
-
-  // It only appears under 520px tall, so it needs no short-screen variant to
-  // compete with, and keeps the short-screen sizes of the upright slide.
-  it('keeps the short-screen slide sizes with no height variants', () => {
-    expect(titleSizeClass('CADpractice', 'slide-wide')).toBe('text-[36px] max-[600px]:text-[32px]')
-    expect(titleSizeClass('Switchboard + more', 'slide-wide')).toBe('text-[28px]')
-    expect(titleSizeClass('Commission Monitoring System', 'slide-wide')).toBe('text-[24px] max-[600px]:text-[22px]')
   })
 })
 

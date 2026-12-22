@@ -45,6 +45,7 @@ function createFakeScene(): DeviceScene {
     screensReady: vi.fn(() => Promise.resolve({ failedUrls: [] })),
     playIntro: vi.fn(),
     setPointer: vi.fn(),
+    setIdle: vi.fn(),
     update: vi.fn(() => false),
     render: vi.fn(),
     dispose: vi.fn(),

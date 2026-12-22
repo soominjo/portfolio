@@ -34,8 +34,8 @@ export function About() {
               Experience
             </h2>
             <p className="text-slate-500 light:text-slate-600 max-w-lg text-sm leading-relaxed">
-              Software Engineer building AI-powered, full-stack systems — from RAG pipelines and
-              computer vision to production platforms used by hundreds of people.
+              AI engineer who builds generative AI into real products, with almost 2 years of
+              full-stack experience in TypeScript, React, Node.js and Python.
             </p>
           </motion.div>
 

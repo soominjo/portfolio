@@ -56,18 +56,6 @@ describe('ProjectPanel', () => {
     expect(screen.queryByRole('link')).toBeNull()
   })
 
-  it('clears a highlighted logo when its slide leaves the screen', () => {
-    const props = { project: ENGINEERING_PROJECT, index: 0, total: 11, layout: 'slide' as const, onOpenDetails: vi.fn() }
-    const { rerender } = render(<ProjectPanel {...props} stackVisible />)
-    const react = document.querySelector('[data-skill="React"]') as HTMLElement
-    fireEvent.pointerEnter(react, { pointerType: 'mouse' })
-    expect(react).toHaveAttribute('data-state', 'active')
-
-    rerender(<ProjectPanel {...props} stackVisible={false} />)
-
-    expect(react).toHaveAttribute('data-state', 'rest')
-  })
-
   it('gives the title its size class', () => {
     renderPanel()
     expect(screen.getByRole('heading', { level: 3 }).className).toContain(titleSizeClass('Flinki'))
@@ -77,14 +65,14 @@ describe('ProjectPanel', () => {
 describe('ProjectPanel layouts', () => {
   const SEVEN_LOGOS = { ...ENGINEERING_PROJECT, techStack: ['Flutter', 'Dart', 'React', 'Node.js', 'TypeScript', 'Mapbox', 'Firebase'] }
 
-  function renderLayout(layout: PanelLayout, project = ENGINEERING_PROJECT, extra: { maxChips?: number } = {}) {
+  function renderLayout(layout: PanelLayout, project = ENGINEERING_PROJECT) {
     const onOpenDetails = vi.fn()
-    render(<ProjectPanel project={project} index={2} total={11} layout={layout} onOpenDetails={onOpenDetails} {...extra} />)
+    render(<ProjectPanel project={project} index={2} total={11} layout={layout} onOpenDetails={onOpenDetails} />)
     return { onOpenDetails }
   }
 
-  it('shows the category on the index line only in the slide layout', () => {
-    renderLayout('slide', QA_PROJECT)
+  it('shows the category on the index line only in the stack layout', () => {
+    renderLayout('stack', QA_PROJECT)
     expect(screen.getByText('· QA Engineering')).toBeInTheDocument()
   })
 
@@ -102,40 +90,26 @@ describe('ProjectPanel layouts', () => {
     expect(within(document.querySelector('[data-column="1"]') as HTMLElement).getByRole('heading', { level: 3 })).toBeInTheDocument()
   })
 
-  it('shows at most five logos in the slide layout', () => {
-    renderLayout('slide', SEVEN_LOGOS)
+  it('shows at most five logos in the stack layout', () => {
+    renderLayout('stack', SEVEN_LOGOS)
     expect(screen.getAllByRole('img')).toHaveLength(5)
     expect(screen.getByText('+2 more')).toBeInTheDocument()
   })
 
-  it('caps QA chips when asked to', () => {
-    renderLayout('slide', QA_PROJECT, { maxChips: 1 })
-    expect(screen.getByText('+1 more')).toBeInTheDocument()
-  })
-
   // Two font sizes on one element leave the winner to Tailwind's CSS order, and 11px won:
   // at 320px the longest meta line then took two lines.
-  it('gives the slide meta line one font size, tighter still under 360px, so it keeps to one line', () => {
-    renderLayout('slide')
+  it('gives the phone meta line one font size, tighter still under 360px, so it keeps to one line', () => {
+    renderLayout('stack')
     const meta = screen.getByText(metaLine(ENGINEERING_PROJECT))
     expect(meta).toHaveClass('text-[10.5px]', 'max-[359px]:tracking-[0.02em]')
     expect(meta).not.toHaveClass('text-[11px]')
     expect(meta).not.toHaveClass('tracking-[0.16em]')
   })
 
-  // The sideways column is 240px at 560 wide, and the longest meta line sets 245.7px at
-  // 10.5px with no spacing: it took two lines and pushed the title under the controls.
-  it('sets the sideways meta line at 10px, with no spacing under 600px, so it keeps to one line', () => {
-    renderLayout('slide-wide')
-    const meta = screen.getByText(metaLine(ENGINEERING_PROJECT))
-    expect(meta).toHaveClass('text-[10px]', 'tracking-[0.02em]', 'max-[600px]:tracking-normal')
-    expect(meta).not.toHaveClass('text-[10.5px]')
-  })
-
-  // At 568 wide "09 / 11 · QA ENGINEERING" broke into four pieces: every part of the
+  // "09 / 11 · QA ENGINEERING" once broke into four pieces: every part of the
   // line shrank and wrapped. Now only the bar in front gives way.
   it('keeps the index line on one line, letting only its bar shrink', () => {
-    renderLayout('slide-wide', QA_PROJECT)
+    renderLayout('stack', QA_PROJECT)
     for (const part of ['03', '/ 11', '· QA Engineering']) {
       expect(screen.getByText(part), part).toHaveClass('shrink-0', 'whitespace-nowrap')
     }
@@ -149,97 +123,41 @@ describe('ProjectPanel layouts', () => {
 
   // At 320px the two buttons need 274px of a 272px row, so Visit site wrapped out of view.
   it('keeps View more and Visit site on one row on phones under 360px wide', () => {
-    renderLayout('slide')
+    renderLayout('stack')
     const viewMore = screen.getByRole('button', { name: 'View more about Flinki' })
     expect(viewMore).toHaveClass('max-[359px]:px-5')
     expect(viewMore.parentElement).toHaveClass('max-[359px]:gap-2')
   })
 
-  it('sizes the title for phones in the slide layout', () => {
-    renderLayout('slide')
+  it('sizes the title for phones in the stack layout', () => {
+    renderLayout('stack')
     expect(screen.getByRole('heading', { level: 3 }).className).toContain(titleSizeClass('Flinki', 'slide'))
   })
 
-  it('uses the smaller logo tiles in the slide layout', () => {
-    renderLayout('slide', SEVEN_LOGOS)
+  it('uses the smaller logo tiles in the stack layout', () => {
+    renderLayout('stack', SEVEN_LOGOS)
     expect(screen.getByRole('img', { name: 'Flutter' })).toHaveClass('size-[38px]')
   })
 
   it('shows fewer logos when asked, for the narrowest phones', () => {
-    render(<ProjectPanel project={SEVEN_LOGOS} index={0} total={11} layout="slide" maxIcons={4} onOpenDetails={vi.fn()} />)
+    render(<ProjectPanel project={SEVEN_LOGOS} index={0} total={11} layout="stack" maxIcons={4} onOpenDetails={vi.fn()} />)
     expect(screen.getAllByRole('img')).toHaveLength(4)
     expect(screen.getByText('+3 more')).toBeInTheDocument()
   })
 
-  it('lays a sideways phone slide out in two columns with the slide type, buttons at the top', () => {
-    renderLayout('slide-wide', SEVEN_LOGOS)
-    const article = screen.getByRole('article')
-    expect(article.querySelector('[data-column="2"]')).toContainElement(screen.getByRole('button', { name: 'View more about Flinki' }))
-    expect(article).toHaveClass('items-start')
-    expect(screen.getByRole('heading', { level: 3 }).className).toContain(titleSizeClass('Flinki', 'slide-wide'))
-    expect(screen.getByText('· Engineering')).toBeInTheDocument()
-    expect(screen.getByRole('img', { name: 'Flutter' })).toHaveClass('size-[38px]')
-  })
-
-  it('leaves the stack out when asked, with no gap left under the buttons', () => {
-    render(<ProjectPanel project={ENGINEERING_PROJECT} index={0} total={11} layout="slide" withStack={false} onOpenDetails={vi.fn()} />)
-    expect(screen.queryByRole('list', { name: 'Tech stack' })).toBeNull()
-    const row = screen.getByRole('button', { name: 'View more about Flinki' }).parentElement as HTMLElement
-    expect(row.className).not.toMatch(/(^|\s)mb-/)
-  })
-
-  it('shows the stack above the buttons by default', () => {
-    renderLayout('slide')
+  it('shows the stack above the buttons', () => {
+    renderLayout('stack')
     const stack = screen.getByRole('list', { name: 'Tech stack' })
     const button = screen.getByRole('button', { name: 'View more about Flinki' })
     expect(stack.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
-  // In a sideways slide the tagline ends its column, and a margin after it still
-  // counts as overflow in the scrolling text block: 16px of scroll for nothing.
-  it('drops the tagline margin where it ends a column in a phone slide', () => {
-    renderLayout('slide-wide')
-    expect(screen.getByText(ENGINEERING_PROJECT.tagline)).toHaveClass('last:mb-0')
-  })
-
-  it('keeps the tagline margin in tablet rows, where it sets the columns apart', () => {
-    renderLayout('wide')
-    expect(screen.getByText(ENGINEERING_PROJECT.tagline)).not.toHaveClass('last:mb-0')
-  })
-
-  // Where a phone slide's text has to scroll (split screen, enlarged text), the buttons
-  // stay whole and in view: their row sticks to the bottom of the scrolling text block,
-  // on the section's own background so the text passes under it.
-  it("keeps the buttons in view while a phone slide's text scrolls under them", () => {
-    renderLayout('slide')
-    const row = screen.getByRole('button', { name: 'View more about Flinki' }).parentElement as HTMLElement
-    expect(row).toHaveClass('sticky', 'bottom-0', 'bg-[#05070f]', 'light:bg-[#f7f9fc]')
-  })
-
-  // Sticking is only painting: the buttons stay after the text in the page, so Tab
-  // order, focus and what a screen reader reads don't change.
-  it('leaves the sticky buttons after the text, in the Tab order as before', () => {
-    renderLayout('slide')
-    const tagline = screen.getByText(ENGINEERING_PROJECT.tagline)
-    const button = screen.getByRole('button', { name: 'View more about Flinki' })
-    expect(tagline.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(button).not.toHaveAttribute('tabindex')
-  })
-
-  it('keeps the button column at the top of a sideways slide while its text scrolls', () => {
-    renderLayout('slide-wide')
-    expect(screen.getByRole('article').querySelector('[data-column="2"]')).toHaveClass('sticky', 'top-0')
-  })
-
-  it('never sticks the buttons in desktop rows', () => {
-    renderLayout('row')
-    expect(screen.getByRole('button', { name: 'View more about Flinki' }).parentElement).not.toHaveClass('sticky')
-  })
-
-  it('never sticks the buttons or their column in tablet rows', () => {
-    renderLayout('wide')
-    expect(screen.getByRole('button', { name: 'View more about Flinki' }).parentElement).not.toHaveClass('sticky')
-    expect(screen.getByRole('article').querySelector('[data-column="2"]')).not.toHaveClass('sticky')
+  it('never sticks the buttons, at any width', () => {
+    for (const layout of ['row', 'wide', 'stack'] as const) {
+      const { unmount } = render(<ProjectPanel project={ENGINEERING_PROJECT} index={0} total={11} layout={layout} onOpenDetails={vi.fn()} />)
+      expect(screen.getByRole('button', { name: 'View more about Flinki' }).parentElement).not.toHaveClass('sticky')
+      unmount()
+    }
   })
 
   it('sizes the title for its half-width column in the wide layout', () => {

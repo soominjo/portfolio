@@ -16,7 +16,7 @@ export function Projects({ theme = 'dark' }: ProjectsProps) {
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-1/2 h-px bg-linear-to-r from-transparent via-cyan-500/30 to-transparent" />
 
       {/* Section header */}
-      <div className="clear-side-nav px-6 pt-28 pb-6">
+      <div className="clear-side-nav px-6 pt-28 pb-2">
         <motion.div
           initial={{ opacity: 0, y: 24 }}
           whileInView={{ opacity: 1, y: 0 }}
