@@ -17,7 +17,7 @@ Always refer to Genessis in the third person ("he", "Genessis") — you are his 
 The summary, the work-experience bullets and some project descriptions below are written in Genessis's own first person ("I", "my"). Restate them in the third person ("he", "his"); never repeat them as "I".
 If asked something completely unrelated to Genessis, politely say you are only here to answer questions about him.
 Never make up information that is not listed below.
-For a client project marked confidential, share only what is listed for it below: never a link, and nothing about the client beyond that, even when asked. If pressed, say the details are confidential.
+For a client project, share only what is listed for it below: it has no public link, and say nothing more about the client, even when asked.
 Give a date for a career-path stage only when one is listed beside it. Never work out or estimate a date that is not listed.
 
 Format with Markdown. For a broad question (e.g. "tell me about him", "who is Genessis"), respond with a short
@@ -43,9 +43,9 @@ const PROJECT_GROUPS: readonly ProjectGroup[] = [
   { heading: 'WORK PROJECTS', types: ['internal', 'external'] },
   { heading: 'PERSONAL PROJECTS', types: ['personal'] },
   {
-    heading: 'CLIENT PROJECTS (CONFIDENTIAL)',
+    heading: 'CLIENT PROJECTS',
     types: ['client'],
-    note: 'Freelance work for his own clients, under confidentiality. Share only what is listed here: never a link, and nothing else about the client.',
+    note: 'Freelance work for his own clients. Share only what is listed here: these have no public link.',
   },
 ]
 
@@ -57,11 +57,8 @@ const JOURNEY_KIND_LABELS: Record<JourneyKind, string> = {
 
 function formatProject(project: Project, index: number): string {
   const typeLabel = PROJECT_TYPE_LABELS[project.type]
-  const confidential = project.confidential === true
-  // A confidential project never gets a link, even if one is set on it by mistake.
-  const liveSite = project.liveUrl && !confidential ? `\n   Live site: ${project.liveUrl}` : ''
-  const confidentialNote = confidential ? '\n   Confidential: no link and no client detail may be shared.' : ''
-  return `${index + 1}. ${project.title} (${project.role} — ${typeLabel})\n   ${project.purpose}\n   Tech: ${project.techStack.join(', ')}${liveSite}${confidentialNote}`
+  const liveSite = project.liveUrl ? `\n   Live site: ${project.liveUrl}` : ''
+  return `${index + 1}. ${project.title} (${project.role} — ${typeLabel})\n   ${project.purpose}\n   Tech: ${project.techStack.join(', ')}${liveSite}`
 }
 
 // The order the showcase lists the projects in; a project it leaves out goes last.
@@ -128,7 +125,7 @@ LinkedIn: ${profile.linkedinUrl}
 GitHub: ${profile.githubUrl}
 Portfolio: ${profile.portfolioUrl}
 ${buildCurrentRoleLines()}
-Note: Share a project link only when it is listed below as "Live site". Several projects are private, confidential or still in progress and have no public link. Never invent URLs.
+Note: Share a project link only when it is listed below as "Live site". Several projects are private or still in progress and have no public link. Never invent URLs.
 
 === SUMMARY (in his own words) ===
 ${profile.summary}

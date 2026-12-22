@@ -25,8 +25,6 @@ export interface Project {
   type: ProjectType
   /** The project's public site; the showcase links to it when set. */
   liveUrl?: string
-  /** True for client work under confidentiality: no link, no client detail. */
-  confidential?: boolean
   /** Desktop screenshot, shown on the showcase laptop and PC. */
   imageUrl?: string
   /**

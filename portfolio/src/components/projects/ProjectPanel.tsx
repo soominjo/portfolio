@@ -30,8 +30,7 @@ const META_PHONE = 'text-[10.5px] tracking-[0.1em] max-[379px]:tracking-[0.06em]
 const INDEX_PART = 'shrink-0 whitespace-nowrap'
 
 // Under 360px wide "View more" and "Visit site" need 274px of a 272px row; less padding and
-// a smaller gap keep them on one row with room to spare. (The "Confidential" pill tightens
-// there too; anything narrower still wraps cleanly.)
+// a smaller gap keep them on one row with room to spare.
 const BUTTON_ROW = 'flex flex-wrap items-center gap-3 max-[359px]:gap-2'
 const VIEW_MORE =
   'btn-glow inline-flex items-center gap-2.5 rounded-lg bg-indigo-600 px-6 max-[359px]:px-5 text-sm font-semibold text-white hover:bg-indigo-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400'
@@ -91,7 +90,7 @@ interface PanelActionsProps {
   readonly onOpenDetails: (project: Project) => void
 }
 
-/** The stack, then "View more" and "Visit site" (or the confidential pill). */
+/** The stack, then "View more" and "Visit site". */
 function PanelActions({ project, density, maxIcons, onOpenDetails }: PanelActionsProps) {
   const spacing = PANEL_SPACING[density]
   const phone = density === 'slide'
