@@ -1,5 +1,6 @@
 import { motion, type Variants } from 'framer-motion'
 import { useExperience } from '../../hooks/useExperience'
+import { GitHubActivity } from '../github/GitHubActivity'
 import { TechStack } from '../skills/TechStack'
 
 const fadeUp: Variants = {
@@ -15,8 +16,9 @@ export function About() {
       {/* Subtle top border glow */}
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-1/2 h-px bg-linear-to-r from-transparent via-indigo-500/40 to-transparent" />
 
-      {/* #experience covers the timeline and the tech stack, so the nav's
-          "Experience" stays current through both (About has no link of its own). */}
+      {/* #experience covers the timeline, GitHub activity and the tech stack, so
+          the nav's "Experience" stays current through all three (About has no
+          link of its own). */}
       <div id="experience" className="max-w-6xl mx-auto scroll-mt-20 desk:scroll-mt-0">
         {/* Experience */}
         <div className="max-w-4xl mb-24">
@@ -112,6 +114,9 @@ export function About() {
             ))}
           </div>
         </div>
+
+        {/* The year on GitHub, after the work it comes from */}
+        <GitHubActivity />
 
         {/* Skills */}
         <TechStack />
