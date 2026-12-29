@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
+import { experience } from '../../../../shared/data/experience'
 import { About } from './About'
 
 describe('About', () => {
@@ -22,5 +23,16 @@ describe('About', () => {
     const experience = document.getElementById('experience')
     expect(experience).not.toBeNull()
     expect(within(experience as HTMLElement).getByRole('heading', { name: 'What I Work With' })).toBeInTheDocument()
+  })
+
+  // The work history first, then the proof of it on GitHub, then the tools.
+  it('puts GitHub activity between the timeline and the tech stack, inside #experience', () => {
+    render(<About />)
+    const headings = within(document.getElementById('experience') as HTMLElement)
+      .getAllByRole('heading')
+      .map((heading) => heading.textContent)
+    const roles = experience.map((item) => item.role)
+
+    expect(headings.slice(0, roles.length + 3)).toEqual(['Experience', ...roles, 'GitHub Activity', 'What I Work With'])
   })
 })

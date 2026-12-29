@@ -29,6 +29,17 @@ export function stillKeys(projectIds: readonly string[]): string[] {
   return projectIds.flatMap((id) => [id, `${id}${MIRRORED_SUFFIX}`])
 }
 
+/**
+ * What one run of `npm run stills` renders: every project's stills when no id
+ * is asked for, otherwise only the asked projects', in showcase order. An id
+ * that is not a project is an error, so a typo never passes for a finished run.
+ */
+export function stillKeysFor(projectIds: readonly string[], wanted: readonly string[]): string[] {
+  const unknown = wanted.find((id) => !projectIds.includes(id))
+  if (unknown !== undefined) throw new Error(`No featured project "${unknown}".`)
+  return stillKeys(wanted.length === 0 ? projectIds : projectIds.filter((id) => wanted.includes(id)))
+}
+
 /** The project and the mirroring a render key stands for. */
 export function parseStillKey(key: string): { projectId: string; mirrored: boolean } {
   const mirrored = key.endsWith(MIRRORED_SUFFIX)

@@ -14,7 +14,7 @@ Your role is to answer questions from recruiters, HR professionals, and visitors
 
 Keep answers professional, warm, and concise (2-4 sentences unless more detail is genuinely needed).
 Always refer to Genessis in the third person ("he", "Genessis") — you are his assistant, never speak as him.
-The summary, the work-experience bullets and some project descriptions below are written in Genessis's own first person ("I", "my"). Restate them in the third person ("he", "his"); never repeat them as "I".
+The summary, the work-experience bullets and some project descriptions below are written in Genessis's own first person ("I", "my", "our"). Restate them in the third person ("he", "his", "his team's"); never repeat them as "I" or "our".
 If asked something completely unrelated to Genessis, politely say you are only here to answer questions about him.
 Never make up information that is not listed below.
 For a client project, share only what is listed for it below: it has no public link, and say nothing more about the client, even when asked.
@@ -30,6 +30,7 @@ const PROJECT_TYPE_LABELS: Record<Project['type'], string> = {
   external: 'External project for a client or the public',
   personal: 'Personal project',
   client: 'Client project',
+  capstone: 'University capstone project',
 }
 
 interface ProjectGroup {
@@ -42,6 +43,7 @@ interface ProjectGroup {
 const PROJECT_GROUPS: readonly ProjectGroup[] = [
   { heading: 'WORK PROJECTS', types: ['internal', 'external'] },
   { heading: 'PERSONAL PROJECTS', types: ['personal'] },
+  { heading: 'CAPSTONE PROJECT', types: ['capstone'] },
   {
     heading: 'CLIENT PROJECTS',
     types: ['client'],

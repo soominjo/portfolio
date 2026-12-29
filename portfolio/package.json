@@ -12,7 +12,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "coverage": "vitest run --coverage",
-    "stills": "node scripts/render-device-stills.ts"
+    "stills": "node scripts/render-device-stills.ts",
+    "github:snapshot": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/update-github-snapshot.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { categoryLabel, titleSizeClass } from './panelText'
+import { categoryLabel, metaLine, titleSizeClass } from './panelText'
 
 describe('titleSizeClass for phone slides', () => {
   it('sizes slide titles like the phone mockup', () => {
@@ -69,20 +69,34 @@ const TABLET_COLUMNS: ReadonlyArray<readonly [viewport: number, column: number]>
   [1023, 416],
 ]
 
-const NAMED_SIZES: Readonly<Record<string, number>> = { '3xl': 30, '4xl': 36, '5xl': 48 }
+const NAMED_SIZES: Readonly<Record<string, number>> = { '3xl': 30, '4xl': 36, '5xl': 48, '6xl': 60, '7xl': 72 }
 
-/** The font size a list of Tailwind text classes gives at a viewport width (tab: is 720px). */
+/** The font size a list of Tailwind text classes gives at a viewport width (tab: is 720px, xl: 1280px). */
 function fontAt(classes: string, viewport: number): number {
   let size = 0
   for (const token of classes.split(' ')) {
-    const match = /^(?:(tab|min-\[(\d+)rem\]):)?text-(?:\[(\d+)px\]|(\dxl))$/.exec(token)
+    const match = /^(?:(tab|xl|min-\[(\d+)rem\]):)?text-(?:\[(\d+)px\]|(\dxl))$/.exec(token)
     if (!match) continue
     const [, variant, rem, px, named] = match
-    const from = variant === undefined ? 0 : variant === 'tab' ? 720 : Number(rem) * 16
+    const from = variant === undefined ? 0 : variant === 'tab' ? 720 : variant === 'xl' ? 1280 : Number(rem) * 16
     if (viewport >= from) size = px ? Number(px) : NAMED_SIZES[named]
   }
   return size
 }
+
+// A desktop row's text column, at the widths where the large title steps up
+// (the same measurements as ONE_WORD_RATIO's note).
+const DESKTOP_ROWS: ReadonlyArray<readonly [viewport: number, column: number]> = [
+  [1024, 340],
+  [1280, 447],
+  [1440, 514],
+]
+
+// BrighterMind, project 15, is the first one-word title of 12 letters. Measured
+// in the browser on 2026-12-24 in the title's own type (Syne bold, tight
+// tracking) it sets 6.83 times its font size wide, a shade under CADpractice's
+// 6.85, so 12 letters keep the large scale.
+const TWELVE_LETTER_RATIO = 6.84
 
 describe('titleSizeClass for rows and the two-column layout', () => {
   it('keeps one-word titles inside a desktop row from 1024px up', () => {
@@ -99,6 +113,31 @@ describe('titleSizeClass for rows and the two-column layout', () => {
 
   it('sizes longer titles for the two-column layout separately', () => {
     expect(titleSizeClass('Commission Monitoring System', 'wide')).toBe('text-3xl tab:text-4xl')
+  })
+
+  it('keeps a 12-letter one-word title inside every column', () => {
+    const title = 'BrighterMind'
+    expect(title).toHaveLength(12)
+    const row = titleSizeClass(title, 'regular')
+    for (const [viewport, column] of DESKTOP_ROWS) {
+      expect(fontAt(row, viewport) * TWELVE_LETTER_RATIO, `row at ${viewport}px`).toBeLessThanOrEqual(column)
+    }
+    const twoColumns = titleSizeClass(title, 'wide')
+    for (const [viewport, column] of TABLET_COLUMNS) {
+      expect(fontAt(twoColumns, viewport) * TWELVE_LETTER_RATIO, `two columns at ${viewport}px`).toBeLessThanOrEqual(column)
+    }
+    const slide = titleSizeClass(title, 'slide')
+    for (let viewport = 280; viewport < 720; viewport += 2) {
+      for (const height of [520, 700, 701, 900]) {
+        expect(slideFontAt(slide, viewport, height) * TWELVE_LETTER_RATIO, `slide at ${viewport}x${height}`).toBeLessThanOrEqual(viewport - SLIDE_PADDING)
+      }
+    }
+  })
+})
+
+describe('metaLine', () => {
+  it('calls the capstone a capstone project, then names the role', () => {
+    expect(metaLine({ type: 'capstone', role: 'Full-Stack Developer' })).toBe('Capstone Project · Full-Stack Developer')
   })
 })
 

@@ -167,6 +167,34 @@ Spacing is copied from Hamish Williams' portfolio (MIT).
 </span>
 ```
 
+### GitHub Activity (`src/components/github/`)
+The year on GitHub, between the Experience timeline and the tech stack, inside `#experience`. It shows the year's total, the contribution graph, and three numbers: pull requests merged, active days and the longest streak.
+- **Data:** the block draws `shared/data/githubActivitySnapshot.ts` at once, then swaps in the answer from `/api/github-activity` when it arrives and passes the same shape check (`isGitHubActivity()` in `shared/lib/githubCalendar.ts`). Any failure keeps the saved copy. `npm run github:snapshot` refreshes the saved copy. The pull request counts are kept by hand in `shared/data/githubProfile.ts`, because the site's token has no scopes and cannot count pull requests in private repositories. Their note carries the day they were counted ("191 on Flinki · as of Dec 24, 2026"), since the calendar beside them may be live.
+- **Token:** the function and the snapshot script ask GitHub through one function, `requestCalendar()` in `shared/lib/githubCalendar.ts`, with `GITHUB_TOKEN`. It must be a classic personal access token (`ghp_…`) with no scopes, which reads only what a visitor to the profile sees. Any other kind is refused without being sent, a classic token that lists scopes is refused, and so is an answer that lists GraphQL errors or is for another account. The function then answers 502 and the page keeps the saved copy; the script stops and says why.
+- **Layout:** from `lg`, the graph sits beside a 210px column of the three numbers, with Mon, Wed and Fri named at its left. Below `lg`, the numbers go three across under the graph and the weekday names are hidden. The graph is at most 920px wide (`max-w-230`).
+- **Graph:** one column per week and seven slots per column, Sunday at the top. Each day goes on its own weekday's row, so a short first or last week leaves empty slots instead of shifting the squares. The columns share the width, so the squares shrink with the screen (about 13px on a desktop, 5px on a phone), with a gap of `clamp(1.5px, 0.28vw, 3px)` and `rounded-[22%]` corners. Month names sit over the first week that starts in each month. A first or last name with fewer than three columns of room is left out.
+- **Shades** (`levelLooks.ts`), in the site's cyan and not GitHub's green:
+
+  | Level | Dark theme | Light theme |
+  |---|---|---|
+  | 0, no contributions | `slate-400` at 22% | `#d5dbe6` |
+  | 1 | `cyan-400` at 26% | `cyan-600` at 26% |
+  | 2 | `cyan-400` at 50% | `cyan-600` at 50% |
+  | 3 | `cyan-400` at 76% | `cyan-600` at 76% |
+  | 4 | `cyan-400`, with a 6px cyan glow | `cyan-600`, no glow |
+
+  The levels are GitHub's own quartiles, read from its API. The "Less … More" key under the graph uses the same five fills.
+- **Type:** the total and the three numbers are Syne 800 (`font-extrabold`, `tracking-[-0.02em]`): 32px and 28px from `lg`, 28px and 22px below it. Labels are `font-mono-label` uppercase in the indigo label colour. Notes and the footnote are muted (`slate-400`, light theme `slate-600`).
+- **Footnote:** it says what is counted and how fresh it is, for example "Public repositories only · As of Dec 24, 2026" for the saved copy, or "Includes private work · Refreshed from GitHub every few hours" for a live answer that counts private work.
+- **Interaction:** hovering a day with a mouse, or tapping it on touch or pen, rings its square and names it in a tip above it ("5 contributions · Dec 24, 2026"). This follows the tech stack's rule: a finger's hover is ignored, and a second tap, a tap outside the graph, Escape, a window resize or a new calendar (the live answer replacing the saved copy) lets go of the day.
+  - The day is found from where the pointer is, not from the element under it (`slotAt()` in `graphGeometry.ts`). A gap then counts as the square beside it, so a finger that lands between two 5px squares still names a day.
+  - The tip slides sideways to stay 8px inside the screen. It is one box placed by its left edge: centring it with a sideways transform let the page scroll sideways on a phone.
+- **Motion:** once the block scrolls into view, the numbers count up from zero over 1.3 s, starting 120 ms apart (`CountUp.tsx`), and the graph's columns fade in left to right, 12 ms apart. A live answer that arrives later counts on from the number on screen. Under reduced motion the final numbers and the whole graph show at once.
+- **Accessibility:**
+  - The graph is one `role="img"` whose label gives the total and the number of active days. The month names, weekday names, key and tip are `aria-hidden`.
+  - Each number is read as its final value: the counting copy is `aria-hidden`, and an invisible copy of the final value holds the width so the words beside it do not move.
+  - The days are not focusable, so a keyboard cannot reach the per-day tips. The label and the three numbers carry the summary.
+
 ### Tech Stack (`src/components/skills/`)
 The "What I Work With" block in About. It has one row per category in `shared/data/skills.ts`.
 - **Layout:** rows are split by hairlines (`border-white/[0.07]`, light theme `slate-200`). From `md`, the left third of each row holds the category glyph, name and skill count, and the right two thirds hold the skills. On phones the name and count share a line above the skills.
@@ -200,7 +228,7 @@ The Projects section shows every project as a zigzag list on desktop and tablet,
 - **Finishes follow the position:** `finishAt(position)` gives silver, black, white, silver, … down the order, so neighbours never share a finish. Pairs stay per project, and `projectData.test.ts` checks that no two neighbours in the order share a pair.
 - **Panel** (`ProjectPanel`), top to bottom:
   - an index line (`01 / 11`) after a gradient bar; on phone slides it adds the category (`03 / 11 · QA Engineering`). It keeps to one line: its words never wrap, and only the bar shrinks.
-  - a `font-mono-label` meta line: who it was built for (`Internal System`, `External Project` or `Personal Project`), then the role, e.g. `External Project · Full-Stack Developer`. On phone slides it is 10.5px, and its letter spacing tightens under 380px wide and again under 360px, so the longest one stays on one line at 320px. Held sideways it is 10px, with no letter spacing under 600px wide, so it stays on one line in a 240px column.
+  - a `font-mono-label` meta line: who it was built for (`Internal System`, `External Project`, `Personal Project`, `Client Project` or `Capstone Project`), then the role, e.g. `External Project · Full-Stack Developer`. On phone slides it is 10.5px, and its letter spacing tightens under 380px wide and again under 360px, so the longest one stays on one line at 320px. Held sideways it is 10px, with no letter spacing under 600px wide, so it stays on one line in a 240px column.
   - the title in Syne; `titleSizeClass` steps long names down, with smaller sizes on phone slides and again on screens 700px tall or less. On an upright phone slide a one-word name is 42px (36px on screens 700px tall or less), 36px under 340px wide and 32px under 300px, since its column is the width less 48px. In the tablet layout a one-word name is 40px until 864px wide, since the side nav that arrives at 768px leaves its column 288px wide. On a phone held sideways (`slide-wide`) it is 32px under 600px wide, where its column is 240 to 260px, and a three-word name is 22px there, so "Talent Management" shares a line. It never breaks inside a word.
   - a one-line tagline
   - the stack: up to six 40px logo tiles for engineering (five on phone slides; marks via `getTechIcon()` and `readableOn()`, as in Tech Stack) or up to four chips for QA. The overflow becomes "+N more", and the hidden names stay in `sr-only` text. Logo tiles take Tech Stack's interaction (`useActiveSkill`, `SkillTooltip`): hover, or tap on touch, lifts the tile, tints it to `--mark`, fades the stack's other logos and names it in the decoder tooltip. "+N more" behaves like a Tech Stack text pill (cyan accent) and lists the hidden names in the same tooltip. A slide leaving the screen clears its highlight.
@@ -258,6 +286,7 @@ The Projects section shows every project as a zigzag list on desktop and tablet,
   - **Motion:** the lid swings open and the companion device springs up the first time the stage is in view, and the devices lean toward the cursor. Switching projects adds no motion of its own: the new pair stands in place at once, the laptop slides when its spot moves, and the finish tweens.
 - **Stills:** a transparent WebP of each project on its pair, in `public/projects/devices/<id>.webp` (`devicesImageUrl`), plus `<id>-mirrored.webp` for the mirrored zigzag rows. Every cell shows one; they load lazily, decode asynchronously and carry their size, so nothing shifts. A project without a still shows its desktop screenshot alone. They are rendered from the real 3D scene at 1380 × 900, the composition's shape, with each project's finish for its position, and sit on either theme.
   - Run `npm run stills` in `portfolio/`. It serves the dev-only `stills.html` with Vite and saves what that page draws in headless Edge on the GPU.
+  - `npm run stills -- <id>` renders only that project's two stills (several ids may follow), for a project added at the end of the order. An id that is not a featured project stops the run before anything is drawn.
   - It needs:
     - Node 22.18 or later, because it runs TypeScript directly.
     - Edge or Chrome on a machine with a GPU. Set `BROWSER_PATH` to use another Chromium browser.
@@ -285,6 +314,8 @@ The Projects section shows every project as a zigzag list on desktop and tablet,
   | Talent Management | skill hexagons |
   | Mythica | constellations |
   | Reviva | an aurora |
+
+  Projects added since reuse a scene in their own colours, never the scene of the row before or after: JungFPS the circuit traces, Carmel Coffee POS the steam, Dental Ioúlios the aurora, BrighterMind the constellations.
 
   - **Placement:** scenes draw on a 1440 × 900 virtual stage, centred on the live cell and sized to match the 3D framing.
   - **Fade:** solid to 15% of the distance to the farthest corner, gone by 65%. Below 1024px it also fades out across the bottom edge of the cell, where the text starts.

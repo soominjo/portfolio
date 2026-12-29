@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { COMPOSITION } from '../components/three/devices/framing'
-import { parseStillKey, STILL_QUALITY, STILL_SIZE, stillKeys, stillPath, stillProblems } from './stillSpec'
+import { parseStillKey, STILL_QUALITY, STILL_SIZE, stillKeys, stillKeysFor, stillPath, stillProblems } from './stillSpec'
 
 describe('stillSpec', () => {
   it("renders stills in the composition's shape, so a contained still frames the devices like the 3D view", () => {
@@ -55,5 +55,24 @@ describe('mirrored stills', () => {
 
   it('names the file a render key saves to, as the stills script checks', () => {
     expect(stillPath(parseStillKey('reviva-mirrored').projectId, true)).toBe('/projects/devices/reviva-mirrored.webp')
+  })
+})
+
+// `npm run stills -- <id>`: a new project's two stills without redrawing the rest.
+describe('rendering only some projects', () => {
+  it('renders every project when none is asked for', () => {
+    expect(stillKeysFor(['flinki', 'reviva'], [])).toEqual(['flinki', 'flinki-mirrored', 'reviva', 'reviva-mirrored'])
+  })
+
+  it('renders only the projects asked for, in showcase order', () => {
+    expect(stillKeysFor(['flinki', 'tms', 'reviva'], ['reviva', 'flinki'])).toEqual(['flinki', 'flinki-mirrored', 'reviva', 'reviva-mirrored'])
+  })
+
+  it('renders a project asked for twice once', () => {
+    expect(stillKeysFor(['flinki', 'reviva'], ['reviva', 'reviva'])).toEqual(['reviva', 'reviva-mirrored'])
+  })
+
+  it('refuses an id that is not a project, and names it', () => {
+    expect(() => stillKeysFor(['flinki', 'reviva'], ['flinky', 'reviva'])).toThrow('No featured project "flinky"')
   })
 })

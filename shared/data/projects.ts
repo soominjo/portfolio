@@ -6,6 +6,9 @@ import type { Project } from '../types/project'
 // neighbours there never share a device pair or a finish, and the chatbot
 // lists the projects in it too. The resume page has its own Key Projects
 // (resume.ts).
+// A stack names its project's database (the owner's call, 2026-12-24):
+// "Firestore (Firebase)" where Firebase holds the data, and PostgreSQL beside
+// Supabase. Leads has none named until the owner confirms which it was.
 // Commission, Leads and TMS have no live site to capture a tablet screenshot
 // from, so their tablets show a crop of the desktop shot (the user's call).
 export const featuredProjects: Project[] = [
@@ -90,7 +93,7 @@ export const featuredProjects: Project[] = [
     purpose:
       "An AI-powered legal traffic assistant that decodes uploaded citations using Cloud Vision OCR and delivers context-aware legal reasoning with RAG over LTO regulations (Vertex AI embeddings, Firestore vector search, Gemini). Built during Hytel's Software Engineering Bootcamp.",
     role: 'Full-Stack Developer',
-    techStack: ['React', 'Firebase', 'Google Vertex AI', 'Cloud Vision OCR', 'Gemini LLMs'],
+    techStack: ['React', 'Firestore (Firebase)', 'Google Vertex AI', 'Cloud Vision OCR', 'Gemini LLMs'],
     imageUrl: '/projects/maneho-ai.webp',
     mobileImageUrl: '/projects/maneho-ai-mobile.webp',
     devices: 'pc+phone',
@@ -108,7 +111,7 @@ export const featuredProjects: Project[] = [
     purpose:
       'A comprehensive health-tracking web application managing both frontend and backend environments, enabling users to log workouts, monitor progress, and visualize health data.',
     role: 'Full-Stack Developer',
-    techStack: ['React', 'TypeScript', 'Node.js', 'Firebase'],
+    techStack: ['React', 'TypeScript', 'Node.js', 'Firestore (Firebase)'],
     imageUrl: '/projects/flux-fitness-tracker.webp',
     tabletImageUrl: '/projects/flux-fitness-tracker-tablet.webp',
     mobileImageUrl: '/projects/flux-fitness-tracker-mobile.webp',
@@ -129,7 +132,7 @@ export const featuredProjects: Project[] = [
     purpose:
       'A portfolio site for a gaming content creator. Visitors get a fast, pre-rendered page; the creator signs in and edits everything on it himself: profile, stats, brand logos, projects, achievements and rates. Each save rebuilds the page, so visitors never wait on the database.',
     role: 'Full-Stack Developer',
-    techStack: ['Next.js', 'React', 'TypeScript', 'Tailwind CSS', 'Supabase', 'Zod', 'Vercel'],
+    techStack: ['Next.js', 'React', 'TypeScript', 'Tailwind CSS', 'Supabase', 'PostgreSQL', 'Zod', 'Vercel'],
     imageUrl: '/projects/jungfps.webp',
     screenFocusX: 0.4,
     mobileImageUrl: '/projects/jungfps-mobile.webp',
@@ -172,6 +175,30 @@ export const featuredProjects: Project[] = [
     devices: 'pc+phone',
     devicesImageUrl: '/projects/devices/dental-ioulios.webp',
     order: 9,
+    isFeatured: true,
+  },
+
+  // The capstone, added last on 2026-12-24 (the owner's call). One entry for
+  // both of its chapters: the capstone the campus adopted, and the rebuild its
+  // team is doing now. The role, the team of three and the campus facts are
+  // from the owner's own BrighterMind 2.0 proposal. Its screenshots are of the
+  // rebuild on sample data, so they show no real student's entries. No link:
+  // the one saved on its repository answered "Not Found" that day.
+  {
+    id: 'brightermind',
+    title: 'BrighterMind',
+    category: 'engineering',
+    type: 'capstone',
+    tagline: 'A mental health support platform for students.',
+    purpose:
+      'A platform that helps students recognize, understand and cope with anxiety: GAD-7 screening, daily mood tracking, guided coping activities, sessions with psychologists and a peer community. Built as our capstone at Cavite State University, Bacoor City Campus, where the guidance office adopted it after an evaluation by 140 students, faculty and IT professionals. Our team of three is now rebuilding it as a web and mobile app; the screens show that rebuild.',
+    role: 'Full-Stack Developer',
+    techStack: ['Python', 'Django', 'SQLite', 'Next.js', 'TypeScript', 'Tailwind CSS', 'Django REST Framework', 'React Native', 'Expo'],
+    imageUrl: '/projects/brightermind.webp',
+    mobileImageUrl: '/projects/brightermind-mobile.webp',
+    devices: 'laptop+phone',
+    devicesImageUrl: '/projects/devices/brightermind.webp',
+    order: 10,
     isFeatured: true,
   },
 

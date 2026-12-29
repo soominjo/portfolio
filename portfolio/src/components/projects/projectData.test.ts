@@ -7,7 +7,8 @@ import { SHOWCASE_ORDER } from '../../../../shared/data/showcase'
 import { orderForShowcase } from './showcaseOrder'
 
 // The order the user chose on 2026-12-22: work first, from the first project on,
-// then personal projects, then client work. One list, 01 to 14.
+// then personal projects, then client work. BrighterMind, the capstone, went on
+// the end on 2026-12-24 (the user's call). One list, 01 to 15.
 const SHOWCASE_IDS = [
   'commission-monitoring-system',
   'flinki',
@@ -23,11 +24,13 @@ const SHOWCASE_IDS = [
   'jungfps',
   'carmel-coffee-pos',
   'dental-ioulios',
+  'brightermind',
 ]
 
 // The live sites the user listed on 2026-11-15. CMS and Leads have none, and
 // TMS sits behind a company login, so it has none either. Client work has
-// no public link.
+// no public link, and neither does the capstone: the link saved on its
+// repository answered "Not Found" on 2026-12-24.
 const LIVE_URLS: Readonly<Record<string, string>> = {
   flinki: 'https://flinki.co/',
   'unwnd-cafe': 'https://unwnd-cafe.vercel.app/',
@@ -41,7 +44,8 @@ const LIVE_URLS: Readonly<Record<string, string>> = {
 
 // Internal systems ran inside an employer; external projects were built for a
 // client or the public; personal ones are side projects (the user counts
-// unwnd.cafe among them, 2026-12-22); client ones are freelance work.
+// unwnd.cafe among them, 2026-12-22); client ones are freelance work; the
+// capstone is the university project, BrighterMind.
 const PROJECT_TYPES: Readonly<Record<string, ProjectType>> = {
   flinki: 'external',
   'commission-monitoring-system': 'internal',
@@ -52,6 +56,7 @@ const PROJECT_TYPES: Readonly<Record<string, ProjectType>> = {
   jungfps: 'client',
   'carmel-coffee-pos': 'client',
   'dental-ioulios': 'client',
+  brightermind: 'capstone',
   cadpractice: 'external',
   switchboard: 'external',
   tms: 'internal',
@@ -61,7 +66,8 @@ const PROJECT_TYPES: Readonly<Record<string, ProjectType>> = {
 
 // The pairs in the redesign plan the user approved on 2026-11-27. Commission,
 // Leads and TMS have no live site, so their tablets show a crop of the desktop
-// screenshot; the user decided that crop is final.
+// screenshot; the user decided that crop is final. BrighterMind (2026-12-24)
+// takes a laptop and phone, since Dental Ioúlios before it is on a PC and phone.
 const DEVICE_PAIRS: Readonly<Record<string, DevicePair>> = {
   flinki: 'laptop+phone',
   'commission-monitoring-system': 'laptop+tablet',
@@ -72,6 +78,7 @@ const DEVICE_PAIRS: Readonly<Record<string, DevicePair>> = {
   jungfps: 'laptop+phone',
   'carmel-coffee-pos': 'laptop+tablet',
   'dental-ioulios': 'pc+phone',
+  brightermind: 'laptop+phone',
   cadpractice: 'laptop+phone',
   switchboard: 'pc+phone',
   tms: 'laptop+tablet',
@@ -83,6 +90,8 @@ const DEVICE_PAIRS: Readonly<Record<string, DevicePair>> = {
 // 2026-11-28): phones at 351 x 752, tablets at 1440 x 1080. Flux's are the
 // user's own shots from inside the app (its live site shows visitors only a
 // sign-in form); its tablet is a 4:3 crop of a desktop-width shot.
+// BrighterMind's (2026-12-24) are of the rebuild running on this machine with
+// its sample data, so no real student's entries are in them.
 const PHONE_SHOTS: Readonly<Record<string, string>> = {
   flinki: '/projects/flinki-mobile.webp',
   'unwnd-cafe': '/projects/unwnd-cafe-mobile.webp',
@@ -90,6 +99,7 @@ const PHONE_SHOTS: Readonly<Record<string, string>> = {
   'flux-fitness-tracker': '/projects/flux-fitness-tracker-mobile.webp',
   jungfps: '/projects/jungfps-mobile.webp',
   'dental-ioulios': '/projects/dental-ioulios-mobile.webp',
+  brightermind: '/projects/brightermind-mobile.webp',
   cadpractice: '/projects/cadpractice-mobile.webp',
   switchboard: '/projects/switchboard-mobile.webp',
   mythica: '/projects/mythica-mobile.webp',
@@ -116,6 +126,23 @@ const SCREEN_FOCUS: Readonly<Record<string, number>> = {
   'dental-ioulios': 0.3,
   cadpractice: 0,
   switchboard: 0.3,
+}
+
+// The database behind each project that has one, by the name its stack gives
+// it (the owner asked for the databases to be named, 2026-12-24). Maneho.ai and
+// Flux keep theirs in Firestore, JungFPS's Supabase is PostgreSQL, and
+// BrighterMind runs on SQLite under Django, as a capstone and in the rebuild.
+// Left out: the QA projects, the two prototypes with no database (Carmel
+// Coffee POS, Dental Ioúlios), and Leads, whose database the owner has yet to
+// confirm.
+const DATABASES: Readonly<Record<string, string>> = {
+  flinki: 'PostgreSQL',
+  'commission-monitoring-system': 'SQLite',
+  'unwnd-cafe': 'Sanity',
+  'maneho-ai': 'Firestore (Firebase)',
+  'flux-fitness-tracker': 'Firestore (Firebase)',
+  jungfps: 'PostgreSQL',
+  brightermind: 'SQLite',
 }
 
 // A lazy glob lists the images under public/ without importing any of them.
@@ -190,8 +217,15 @@ describe('project data', () => {
     expect(misplaced).toEqual([])
   })
 
-  it('marks every project as an internal system, an external project, a personal one or client work', () => {
+  it('marks every project as an internal system, an external project, a personal one, client work or the capstone', () => {
     expect(Object.fromEntries(featuredProjects.map((p) => [p.id, p.type]))).toEqual(PROJECT_TYPES)
+  })
+
+  it("names each project's database in its stack", () => {
+    const stacks = Object.fromEntries(featuredProjects.map((p) => [p.id, p.techStack]))
+    for (const [id, database] of Object.entries(DATABASES)) {
+      expect(stacks[id], id).toContain(database)
+    }
   })
 
   it('describes the product in QA taglines, since the role already says QA', () => {
@@ -209,6 +243,12 @@ describe('project data', () => {
     const clientWork = featuredProjects.filter((p) => p.type === 'client')
     expect(clientWork.map((p) => p.id)).toEqual(['jungfps', 'carmel-coffee-pos', 'dental-ioulios'])
     for (const project of clientWork) expect(project.liveUrl, project.id).toBeUndefined()
+  })
+
+  it('gives the capstone no link', () => {
+    const capstones = featuredProjects.filter((p) => p.type === 'capstone')
+    expect(capstones.map((p) => p.id)).toEqual(['brightermind'])
+    for (const project of capstones) expect(project.liveUrl, project.id).toBeUndefined()
   })
 
   it('gives every project the still of its devices that `npm run stills` renders', () => {

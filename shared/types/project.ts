@@ -3,9 +3,10 @@ export type ProjectCategory = 'engineering' | 'qa'
 /**
  * Who a project was built for: an employer's own internal system, an external
  * project an employer built for its client or the public, a personal side
- * project, or freelance work for the developer's own client.
+ * project, freelance work for the developer's own client, or a university
+ * capstone project.
  */
-export type ProjectType = 'internal' | 'external' | 'personal' | 'client'
+export type ProjectType = 'internal' | 'external' | 'personal' | 'client' | 'capstone'
 
 /** Colour of the devices a project is shown on in the showcase. */
 export type DeviceFinish = 'silver' | 'black' | 'white'

@@ -5,7 +5,7 @@ import { featuredProjects } from '../../../shared/data/projects'
 import { toDeviceSlide } from '../components/projects/deviceSlides'
 import { orderForShowcase } from '../components/projects/showcaseOrder'
 import { createDeviceScene } from '../components/three/devices/deviceScene'
-import { parseStillKey, STILL_QUALITY, STILL_SIZE, stillKeys, stillPath, stillProblems } from './stillSpec'
+import { parseStillKey, STILL_QUALITY, STILL_SIZE, stillKeysFor, stillPath, stillProblems } from './stillSpec'
 
 interface RenderedStill {
   /** Where the file goes under public/. */
@@ -14,8 +14,9 @@ interface RenderedStill {
 }
 
 export interface DeviceStills {
-  readonly ids: readonly string[]
-  render(projectId: string): Promise<RenderedStill>
+  /** The render keys for the asked projects, or for every project when none is asked for. */
+  keysFor(projectIds: readonly string[]): string[]
+  render(key: string): Promise<RenderedStill>
 }
 
 declare global {
@@ -63,7 +64,11 @@ const loadFonts = (): Promise<boolean> =>
 
 window.deviceStills = {
   // Each project twice: plain, and mirrored for zigzag rows with the devices on the left.
-  ids: stillKeys(projects.map((project) => project.id)),
+  keysFor: (projectIds) =>
+    stillKeysFor(
+      projects.map((project) => project.id),
+      projectIds,
+    ),
   async render(key) {
     const { projectId, mirrored } = parseStillKey(key)
     const project = projects.find((candidate) => candidate.id === projectId)
