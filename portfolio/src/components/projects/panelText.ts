@@ -15,6 +15,7 @@ const TYPE_LABELS: Readonly<Record<ProjectType, string>> = {
   external: 'External Project',
   personal: 'Personal Project',
   client: 'Client Project',
+  capstone: 'Capstone Project',
 }
 
 // Longest titles, in characters, that still get the larger type sizes.
@@ -43,7 +44,8 @@ export type PanelDensity = 'regular' | 'wide' | 'slide'
 export type TitleScale = PanelDensity
 
 // Large, medium and small title scales, indexed by title length. A one-word
-// large title (CADpractice) sets about 6.9 times its font size wide, so each
+// large title (CADpractice; the 12-letter BrighterMind is a shade narrower)
+// sets about 6.9 times its font size wide, so each
 // step keeps it inside the narrowest column it meets: rows are 340px wide at
 // 1024, 447px at 1280 and 514px at 1440; the two-column text is 316px at 720,
 // then 288px at 768 once the side nav arrives, 304px at 800 and 336px at 864.

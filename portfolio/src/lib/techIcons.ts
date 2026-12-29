@@ -5,6 +5,7 @@ import {
   siDart,
   siDjango,
   siDocker,
+  siExpo,
   siExpress,
   siFastify,
   siFigma,
@@ -66,6 +67,8 @@ export interface TechIcon {
 const MARKS: ReadonlyArray<readonly [name: string, icon: SimpleIcon]> = [
   // Web and mobile
   ['React', siReact],
+  ['React Native', siReact],
+  ['Expo', siExpo],
   ['Next.js', siNextdotjs],
   ['Flutter', siFlutter],
   ['Dart', siDart],
@@ -99,6 +102,7 @@ const MARKS: ReadonlyArray<readonly [name: string, icon: SimpleIcon]> = [
   ['Python', siPython],
   ['pandas', siPandas],
   ['Django', siDjango],
+  ['Django REST Framework', siDjango],
   ['Laravel', siLaravel],
   ['PHP', siPhp],
   ['Sanity', siSanity],

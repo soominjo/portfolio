@@ -21,6 +21,6 @@ describe('Projects', () => {
 
   it('shows every featured project', () => {
     render(<Projects />)
-    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(14)
+    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(15)
   })
 })

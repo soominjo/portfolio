@@ -178,6 +178,30 @@ export const featuredProjects: Project[] = [
     isFeatured: true,
   },
 
+  // The capstone, added last on 2026-12-24 (the owner's call). One entry for
+  // both of its chapters: the capstone the campus adopted, and the rebuild its
+  // team is doing now. The role, the team of three and the campus facts are
+  // from the owner's own BrighterMind 2.0 proposal. Its screenshots are of the
+  // rebuild on sample data, so they show no real student's entries. No link:
+  // the one saved on its repository answered "Not Found" that day.
+  {
+    id: 'brightermind',
+    title: 'BrighterMind',
+    category: 'engineering',
+    type: 'capstone',
+    tagline: 'A mental health support platform for students.',
+    purpose:
+      'A platform that helps students recognize, understand and cope with anxiety: GAD-7 screening, daily mood tracking, guided coping activities, sessions with psychologists and a peer community. Built as our capstone at Cavite State University, Bacoor City Campus, where the guidance office adopted it after an evaluation by 140 students, faculty and IT professionals. Our team of three is now rebuilding it as a web and mobile app; the screens show that rebuild.',
+    role: 'Full-Stack Developer',
+    techStack: ['Python', 'Django', 'SQLite', 'Next.js', 'TypeScript', 'Tailwind CSS', 'Django REST Framework', 'React Native', 'Expo'],
+    imageUrl: '/projects/brightermind.webp',
+    mobileImageUrl: '/projects/brightermind-mobile.webp',
+    devices: 'laptop+phone',
+    devicesImageUrl: '/projects/devices/brightermind.webp',
+    order: 10,
+    isFeatured: true,
+  },
+
   // ── QA Engineering ─────────────────────────────────────────────────────────
   {
     id: 'cadpractice',

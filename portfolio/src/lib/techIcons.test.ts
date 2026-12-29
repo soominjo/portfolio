@@ -36,6 +36,9 @@ describe('getTechIcon', () => {
       'Tailwind CSS': 'Tailwind CSS',
       'Framer Motion': 'Framer',
       'Next.js': 'Next.js',
+      'Django REST Framework': 'Django',
+      'React Native': 'React',
+      Expo: 'Expo',
     }
     for (const [name, title] of Object.entries(expected)) {
       expect(getTechIcon(name)?.title, name).toBe(title)

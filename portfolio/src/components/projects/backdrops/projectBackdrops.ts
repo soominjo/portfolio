@@ -4,8 +4,9 @@ import type { Palette, ProjectBackdrop, Rgb, SceneId, Tint } from './backdropTyp
 // project's own screenshot. A project missing from here shows only its cell's
 // neutral glow (cellGlow). Picked by the user on 2026-11-12 to 2026-11-15; see
 // docs/superpowers/specs/2026-11-15-project-backdrops-design.md. The three
-// client projects (2026-12-22) reuse a scene each, in their own colours; no
-// project shares a scene with the row before or after it.
+// client projects (2026-12-22) and BrighterMind (2026-12-24) reuse a scene
+// each, in their own colours; no project shares a scene with the row before or
+// after it.
 
 const tint = (red: number, green: number, blue: number, alpha: number): Tint => ({ rgb: [red, green, blue], alpha })
 
@@ -107,6 +108,14 @@ export const PROJECT_BACKDROPS: Readonly<Record<string, ProjectBackdrop>> = {
     'aurora',
     { line: tint(236, 194, 139, 0.14), glow: tint(198, 152, 106, 0.2), corner: tint(128, 132, 88, 0.12), accent: [236, 194, 139], accent2: [150, 156, 104], accent3: [168, 118, 70] },
     { line: tint(135, 86, 38, 0.12), glow: tint(198, 152, 106, 0.12), corner: tint(115, 106, 91, 0.08), accent: [168, 118, 70], accent2: [104, 110, 66], accent3: [135, 86, 38] },
+  ),
+  // BrighterMind's sage and deep green, with its booking button's peach in the
+  // corner: Mythica's night sky as a calm one, warm white (slate green in
+  // light) stars. The colours are the rebuild's own theme tokens.
+  brightermind: backdrop(
+    'stars',
+    { line: tint(124, 174, 159, 0.15), glow: tint(58, 122, 107, 0.26), corner: tint(192, 139, 107, 0.12), accent: [168, 201, 192], accent2: [242, 240, 235] },
+    { line: tint(69, 102, 77, 0.13), glow: tint(86, 124, 95, 0.11), corner: tint(224, 122, 95, 0.08), accent: [69, 102, 77], accent2: [44, 62, 53] },
   ),
 }
 

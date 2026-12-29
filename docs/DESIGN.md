@@ -200,7 +200,7 @@ The Projects section shows every project as a zigzag list on desktop and tablet,
 - **Finishes follow the position:** `finishAt(position)` gives silver, black, white, silver, … down the order, so neighbours never share a finish. Pairs stay per project, and `projectData.test.ts` checks that no two neighbours in the order share a pair.
 - **Panel** (`ProjectPanel`), top to bottom:
   - an index line (`01 / 11`) after a gradient bar; on phone slides it adds the category (`03 / 11 · QA Engineering`). It keeps to one line: its words never wrap, and only the bar shrinks.
-  - a `font-mono-label` meta line: who it was built for (`Internal System`, `External Project` or `Personal Project`), then the role, e.g. `External Project · Full-Stack Developer`. On phone slides it is 10.5px, and its letter spacing tightens under 380px wide and again under 360px, so the longest one stays on one line at 320px. Held sideways it is 10px, with no letter spacing under 600px wide, so it stays on one line in a 240px column.
+  - a `font-mono-label` meta line: who it was built for (`Internal System`, `External Project`, `Personal Project`, `Client Project` or `Capstone Project`), then the role, e.g. `External Project · Full-Stack Developer`. On phone slides it is 10.5px, and its letter spacing tightens under 380px wide and again under 360px, so the longest one stays on one line at 320px. Held sideways it is 10px, with no letter spacing under 600px wide, so it stays on one line in a 240px column.
   - the title in Syne; `titleSizeClass` steps long names down, with smaller sizes on phone slides and again on screens 700px tall or less. On an upright phone slide a one-word name is 42px (36px on screens 700px tall or less), 36px under 340px wide and 32px under 300px, since its column is the width less 48px. In the tablet layout a one-word name is 40px until 864px wide, since the side nav that arrives at 768px leaves its column 288px wide. On a phone held sideways (`slide-wide`) it is 32px under 600px wide, where its column is 240 to 260px, and a three-word name is 22px there, so "Talent Management" shares a line. It never breaks inside a word.
   - a one-line tagline
   - the stack: up to six 40px logo tiles for engineering (five on phone slides; marks via `getTechIcon()` and `readableOn()`, as in Tech Stack) or up to four chips for QA. The overflow becomes "+N more", and the hidden names stay in `sr-only` text. Logo tiles take Tech Stack's interaction (`useActiveSkill`, `SkillTooltip`): hover, or tap on touch, lifts the tile, tints it to `--mark`, fades the stack's other logos and names it in the decoder tooltip. "+N more" behaves like a Tech Stack text pill (cyan accent) and lists the hidden names in the same tooltip. A slide leaving the screen clears its highlight.
@@ -258,6 +258,7 @@ The Projects section shows every project as a zigzag list on desktop and tablet,
   - **Motion:** the lid swings open and the companion device springs up the first time the stage is in view, and the devices lean toward the cursor. Switching projects adds no motion of its own: the new pair stands in place at once, the laptop slides when its spot moves, and the finish tweens.
 - **Stills:** a transparent WebP of each project on its pair, in `public/projects/devices/<id>.webp` (`devicesImageUrl`), plus `<id>-mirrored.webp` for the mirrored zigzag rows. Every cell shows one; they load lazily, decode asynchronously and carry their size, so nothing shifts. A project without a still shows its desktop screenshot alone. They are rendered from the real 3D scene at 1380 × 900, the composition's shape, with each project's finish for its position, and sit on either theme.
   - Run `npm run stills` in `portfolio/`. It serves the dev-only `stills.html` with Vite and saves what that page draws in headless Edge on the GPU.
+  - `npm run stills -- <id>` renders only that project's two stills (several ids may follow), for a project added at the end of the order. An id that is not a featured project stops the run before anything is drawn.
   - It needs:
     - Node 22.18 or later, because it runs TypeScript directly.
     - Edge or Chrome on a machine with a GPU. Set `BROWSER_PATH` to use another Chromium browser.
@@ -285,6 +286,8 @@ The Projects section shows every project as a zigzag list on desktop and tablet,
   | Talent Management | skill hexagons |
   | Mythica | constellations |
   | Reviva | an aurora |
+
+  Projects added since reuse a scene in their own colours, never the scene of the row before or after: JungFPS the circuit traces, Carmel Coffee POS the steam, Dental Ioúlios the aurora, BrighterMind the constellations.
 
   - **Placement:** scenes draw on a 1440 × 900 virtual stage, centred on the live cell and sized to match the 3D framing.
   - **Fade:** solid to 15% of the distance to the farthest corner, gone by 65%. Below 1024px it also fades out across the bottom edge of the cell, where the text starts.

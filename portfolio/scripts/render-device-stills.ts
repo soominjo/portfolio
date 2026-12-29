@@ -1,8 +1,10 @@
 // `npm run stills`: renders the still of every featured project on its two
 // devices into public/projects/devices/<id>.webp (see docs/DESIGN.md, Projects
-// Showcase, "Stills", for when to re-run it). It serves stills.html with Vite
-// and saves what that page draws in headless Edge on the GPU; set BROWSER_PATH
-// to use another Chromium browser. Needs Node 22.18+ and the network (fonts).
+// Showcase, "Stills", for when to re-run it). `npm run stills -- <id> [<id>…]`
+// renders only those projects' stills, as for a newly added project. It serves
+// stills.html with Vite and saves what that page draws in headless Edge on the
+// GPU; set BROWSER_PATH to use another Chromium browser. Needs Node 22.18+ and
+// the network (fonts).
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -14,6 +16,8 @@ const PAGE = 'stills.html'
 const PREFERRED_PORT = 5190
 const WEBP_PREFIX = 'data:image/webp;base64,'
 const STILLS_FOLDER = '/projects/devices'
+// Project ids after `npm run stills --`; none means every project.
+const WANTED_PROJECTS = process.argv.slice(2)
 
 interface RenderedStill {
   readonly path: string
@@ -29,7 +33,8 @@ try {
   const page = await browser.newPage({ width: 1440, height: 1000 })
   await page.goto(new URL(PAGE, base).href)
   await page.waitFor('window.deviceStills !== undefined')
-  const ids = await page.evaluate<string[]>('window.deviceStills.ids')
+  // The page refuses an id that is not a featured project, before anything is drawn.
+  const ids = await page.evaluate<string[]>(`window.deviceStills.keysFor(${JSON.stringify(WANTED_PROJECTS)})`)
   for (const id of ids) {
     // render() itself refuses a still whose screenshot failed to load or whose fonts didn't.
     const still = await page.evaluate<RenderedStill>(`window.deviceStills.render(${JSON.stringify(id)})`)
