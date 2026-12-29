@@ -6,6 +6,9 @@ import type { Project } from '../types/project'
 // neighbours there never share a device pair or a finish, and the chatbot
 // lists the projects in it too. The resume page has its own Key Projects
 // (resume.ts).
+// A stack names its project's database (the owner's call, 2026-12-24):
+// "Firestore (Firebase)" where Firebase holds the data, and PostgreSQL beside
+// Supabase. Leads has none named until the owner confirms which it was.
 // Commission, Leads and TMS have no live site to capture a tablet screenshot
 // from, so their tablets show a crop of the desktop shot (the user's call).
 export const featuredProjects: Project[] = [
@@ -90,7 +93,7 @@ export const featuredProjects: Project[] = [
     purpose:
       "An AI-powered legal traffic assistant that decodes uploaded citations using Cloud Vision OCR and delivers context-aware legal reasoning with RAG over LTO regulations (Vertex AI embeddings, Firestore vector search, Gemini). Built during Hytel's Software Engineering Bootcamp.",
     role: 'Full-Stack Developer',
-    techStack: ['React', 'Firebase', 'Google Vertex AI', 'Cloud Vision OCR', 'Gemini LLMs'],
+    techStack: ['React', 'Firestore (Firebase)', 'Google Vertex AI', 'Cloud Vision OCR', 'Gemini LLMs'],
     imageUrl: '/projects/maneho-ai.webp',
     mobileImageUrl: '/projects/maneho-ai-mobile.webp',
     devices: 'pc+phone',
@@ -108,7 +111,7 @@ export const featuredProjects: Project[] = [
     purpose:
       'A comprehensive health-tracking web application managing both frontend and backend environments, enabling users to log workouts, monitor progress, and visualize health data.',
     role: 'Full-Stack Developer',
-    techStack: ['React', 'TypeScript', 'Node.js', 'Firebase'],
+    techStack: ['React', 'TypeScript', 'Node.js', 'Firestore (Firebase)'],
     imageUrl: '/projects/flux-fitness-tracker.webp',
     tabletImageUrl: '/projects/flux-fitness-tracker-tablet.webp',
     mobileImageUrl: '/projects/flux-fitness-tracker-mobile.webp',
@@ -129,7 +132,7 @@ export const featuredProjects: Project[] = [
     purpose:
       'A portfolio site for a gaming content creator. Visitors get a fast, pre-rendered page; the creator signs in and edits everything on it himself: profile, stats, brand logos, projects, achievements and rates. Each save rebuilds the page, so visitors never wait on the database.',
     role: 'Full-Stack Developer',
-    techStack: ['Next.js', 'React', 'TypeScript', 'Tailwind CSS', 'Supabase', 'Zod', 'Vercel'],
+    techStack: ['Next.js', 'React', 'TypeScript', 'Tailwind CSS', 'Supabase', 'PostgreSQL', 'Zod', 'Vercel'],
     imageUrl: '/projects/jungfps.webp',
     screenFocusX: 0.4,
     mobileImageUrl: '/projects/jungfps-mobile.webp',

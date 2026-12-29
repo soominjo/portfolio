@@ -90,6 +90,7 @@ const MARKS: ReadonlyArray<readonly [name: string, icon: SimpleIcon]> = [
   ['Supabase', siSupabase],
   ['Firebase', siFirebase],
   ['Firebase / Firestore', siFirebase],
+  ['Firestore (Firebase)', siFirebase],
   ['Firebase CLI', siFirebase],
   ['MySQL', siMysql],
   ['MySQL / Cloud SQL', siMysql],

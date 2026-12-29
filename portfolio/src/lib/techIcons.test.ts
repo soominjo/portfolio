@@ -24,6 +24,7 @@ describe('getTechIcon', () => {
   it('covers the names the project data uses', () => {
     const expected: Record<string, string> = {
       Firebase: 'Firebase',
+      'Firestore (Firebase)': 'Firebase',
       'Cloud SQL': 'Google Cloud',
       'Google Vertex AI': 'Google Cloud',
       'Cloud Vision OCR': 'Google Cloud',

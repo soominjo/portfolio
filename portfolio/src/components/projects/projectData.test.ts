@@ -118,6 +118,21 @@ const SCREEN_FOCUS: Readonly<Record<string, number>> = {
   switchboard: 0.3,
 }
 
+// The database behind each project that has one, by the name its stack gives
+// it (the owner asked for the databases to be named, 2026-12-24). Maneho.ai and
+// Flux keep theirs in Firestore, and JungFPS's Supabase is PostgreSQL.
+// Left out: the QA projects, the two prototypes with no database (Carmel
+// Coffee POS, Dental Ioúlios), and Leads, whose database the owner has yet to
+// confirm.
+const DATABASES: Readonly<Record<string, string>> = {
+  flinki: 'PostgreSQL',
+  'commission-monitoring-system': 'SQLite',
+  'unwnd-cafe': 'Sanity',
+  'maneho-ai': 'Firestore (Firebase)',
+  'flux-fitness-tracker': 'Firestore (Firebase)',
+  jungfps: 'PostgreSQL',
+}
+
 // A lazy glob lists the images under public/ without importing any of them.
 // (node:fs would fail the app type-check, which covers test files too.)
 const PUBLIC_FILES = new Set(Object.keys(import.meta.glob('/public/**/*.{webp,png,jpg,jpeg}')))
@@ -192,6 +207,13 @@ describe('project data', () => {
 
   it('marks every project as an internal system, an external project, a personal one or client work', () => {
     expect(Object.fromEntries(featuredProjects.map((p) => [p.id, p.type]))).toEqual(PROJECT_TYPES)
+  })
+
+  it("names each project's database in its stack", () => {
+    const stacks = Object.fromEntries(featuredProjects.map((p) => [p.id, p.techStack]))
+    for (const [id, database] of Object.entries(DATABASES)) {
+      expect(stacks[id], id).toContain(database)
+    }
   })
 
   it('describes the product in QA taglines, since the role already says QA', () => {
