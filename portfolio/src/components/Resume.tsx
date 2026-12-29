@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { profile } from '../../../shared/data/profile'
 import { RESUME_CERTIFICATIONS, RESUME_PDF_PATH, resumeKeyProjects } from '../../../shared/data/resume'
 import { skillGroups } from '../../../shared/data/skills'
@@ -48,16 +48,12 @@ function ResumeLink({ href }: ResumeLinkProps) {
 
 /**
  * The /resume page: the same sections, order and wording as the resume PDF,
- * read from the shared data. It opens the print dialog once it has rendered;
- * the toolbar also offers the PDF itself.
+ * read from the shared data. It never opens the print dialog by itself (the
+ * owner's call, 2026-12-24): printing is the toolbar's first button, and the
+ * toolbar also offers the PDF itself.
  */
 export function Resume() {
   const { experience } = useExperience()
-
-  useEffect(() => {
-    const timer = setTimeout(() => window.print(), 400)
-    return () => clearTimeout(timer)
-  }, [])
 
   return (
     <div className="min-h-screen bg-white text-[#1a1a1a]" style={{ fontFamily: 'Arial, Helvetica, sans-serif' }}>
